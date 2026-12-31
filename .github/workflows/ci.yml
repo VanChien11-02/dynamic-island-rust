@@ -1,0 +1,24 @@
+name: Windows CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install stable Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt
+      - name: Formatting
+        run: cargo +stable fmt --all -- --check
+      - name: Unit tests
+        run: cargo +stable test --locked
+      - name: Release build
+        run: cargo +stable build --release --locked
