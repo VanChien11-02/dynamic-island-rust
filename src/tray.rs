@@ -19,7 +19,6 @@ pub const MSG_TRAY: u32 = WM_APP + 1;
 pub const SHOW_HIDE: usize = 1;
 pub const EXIT: usize = 2;
 pub const CONFIG: usize = 3;
-pub const APPS: usize = 4;
 pub const CALENDAR_DISCONNECT: usize = 5;
 pub const RESET_POSITION: usize = 6;
 pub const AUTO_EXPAND_MEDIA: usize = 7;
@@ -205,12 +204,7 @@ pub fn menu(hwnd: HWND, visible: bool, auto_expand_media: bool) {
             CONFIG,
             wide("Edit config (restart to apply)").as_ptr(),
         );
-        AppendMenuW(
-            hmenu,
-            MF_STRING,
-            APPS,
-            wide("Edit launcher shortcuts").as_ptr(),
-        );
+
         AppendMenuW(
             hmenu,
             MF_STRING,

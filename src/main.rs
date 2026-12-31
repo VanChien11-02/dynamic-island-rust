@@ -7,7 +7,6 @@ mod config;
 mod devices;
 mod focus;
 mod fullscreen;
-mod launcher;
 mod layout;
 mod media;
 mod monitor;
@@ -97,8 +96,6 @@ struct App {
     anchor: Option<POINT>,
     drag: Option<Drag>,
     monitor: monitor::Monitor,
-    launcher: launcher::Launcher,
-    launcher_status: String,
     seek_preview: Option<f32>,
     scale: f32,
     value: f32,
@@ -161,8 +158,6 @@ impl App {
             anchor,
             drag: None,
             monitor: monitor::Monitor::new(),
-            launcher: launcher::Launcher::load()?,
-            launcher_status: String::new(),
             seek_preview: None,
             scale: (unsafe { GetDpiForSystem() }.max(96) as f32 / 96.0).min(3.0)
                 * config.size_percent as f32
@@ -363,8 +358,6 @@ impl App {
             },
             seek_preview: self.seek_preview,
             stats: &self.monitor.data,
-            apps: &self.launcher.entries,
-            launcher_status: &self.launcher_status,
         }
     }
     fn redraw(&self, hwnd: HWND) -> io::Result<()> {
@@ -539,15 +532,6 @@ impl App {
         unsafe {
             KillTimer(hwnd, SYSTEM);
         }
-    }
-    fn edit_apps(&self) {
-        let notepad =
-            PathBuf::from(std::env::var_os("WINDIR").unwrap_or_else(|| r"C:\Windows".into()))
-                .join("System32")
-                .join("notepad.exe");
-        let _ = std::process::Command::new(notepad)
-            .arg(&self.launcher.config_path)
-            .spawn();
     }
     fn popup(&mut self, hwnd: HWND, alert: Option<power::Alert>, page: Option<Page>) {
         if !self.displayed() {
@@ -1002,21 +986,6 @@ impl App {
                 let _ = self.redraw(hwnd);
                 return;
             }
-            Hit::Launch(i) => {
-                self.launcher_status = match self.launcher.launch(hwnd, i) {
-                    Ok(status) => status.to_string(),
-                    Err(e) => {
-                        eprintln!("Launcher: {e}");
-                        "Unavailable".into()
-                    }
-                };
-                let _ = self.redraw(hwnd);
-                return;
-            }
-            Hit::EditApps => {
-                self.edit_apps();
-                return;
-            }
             Hit::Media(c) => {
                 if self.media.permits(c) {
                     if let Some(w) = &self.worker {
@@ -1383,9 +1352,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                     | Hit::TodoToggle(_)
                     | Hit::TodoEdit(_)
                     | Hit::TodoTrash(_)
-                    | Hit::TodoUndo
-                    | Hit::Launch(_)
-                    | Hit::EditApps) => h,
+                    | Hit::TodoUndo) => h,
                     _ => Hit::Other,
                 };
                 if a.hover_hit != hover {
@@ -1626,7 +1593,6 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             match wp & 0xffff {
                 tray::SHOW_HIDE => with_app(|a| a.visibility(hwnd, !a.visible)),
                 tray::AUTO_EXPAND_MEDIA => with_app(|a| a.toggle_auto_expand_media(hwnd)),
-                tray::APPS => with_app(|a| a.edit_apps()),
                 tray::RESET_POSITION => with_app(|a| a.reset_position(hwnd)),
                 tray::CALENDAR_DISCONNECT => with_app(|a| {
                     let path = a.config_path.with_file_name("calendar.enabled");
@@ -1789,7 +1755,7 @@ fn check_clicks(hwnd: HWND, duration: u64) -> io::Result<()> {
     }
     let audio_page = APP.with(|s| s.borrow().as_ref().is_some_and(|a| a.page == Page::Audio));
     unsafe {
-        SendMessageW(hwnd, WM_LBUTTONUP, 0, point(49., 156.));
+        SendMessageW(hwnd, WM_LBUTTONUP, 0, point(58., 156.));
     }
     let back = APP.with(|s| s.borrow().as_ref().is_some_and(|a| a.page == Page::Media));
     if !audio_page || !back {
@@ -1834,7 +1800,7 @@ fn check_clicks(hwnd: HWND, duration: u64) -> io::Result<()> {
         )
     });
     unsafe {
-        SendMessageW(hwnd, WM_LBUTTONUP, 0, point(118., 156.));
+        SendMessageW(hwnd, WM_LBUTTONUP, 0, point(144., 156.));
     }
     settle_tab();
     unsafe {
@@ -1886,7 +1852,7 @@ fn check_clicks(hwnd: HWND, duration: u64) -> io::Result<()> {
     let created = todo_editor::check_editor(hwnd);
     let initial = todo::Store::load(test_todo.clone());
     unsafe {
-        SendMessageW(hwnd, WM_LBUTTONUP, 0, point(325., 156.));
+        SendMessageW(hwnd, WM_LBUTTONUP, 0, point(316., 156.));
     }
     settle_tab();
     unsafe {
@@ -1908,9 +1874,9 @@ fn check_clicks(hwnd: HWND, duration: u64) -> io::Result<()> {
     let changed = todo::Store::load(test_todo.clone());
     unsafe {
         // Outgoing and incoming task rows are visual only while the tab is moving.
-        SendMessageW(hwnd, WM_LBUTTONUP, 0, point(49., 156.));
+        SendMessageW(hwnd, WM_LBUTTONUP, 0, point(58., 156.));
         SendMessageW(hwnd, WM_LBUTTONUP, 0, point(342., 49.));
-        SendMessageW(hwnd, WM_LBUTTONUP, 0, point(325., 156.));
+        SendMessageW(hwnd, WM_LBUTTONUP, 0, point(316., 156.));
         SendMessageW(hwnd, WM_LBUTTONDOWN, 1, point(342., 49.));
     }
     settle_tab();
@@ -1958,7 +1924,7 @@ fn check_clicks(hwnd: HWND, duration: u64) -> io::Result<()> {
     }
     println!("Native todo: editor saved task, checkbox, trash and Undo persisted; real task file untouched.");
     unsafe {
-        SendMessageW(hwnd, WM_LBUTTONUP, 0, point(187., 156.));
+        SendMessageW(hwnd, WM_LBUTTONUP, 0, point(230., 156.));
     }
     pump(1250);
     let system_ok = APP.with(|s| {
@@ -1973,7 +1939,7 @@ fn check_clicks(hwnd: HWND, duration: u64) -> io::Result<()> {
         return Err(io::Error::other("System page sampling test failed"));
     }
     unsafe {
-        SendMessageW(hwnd, WM_LBUTTONUP, 0, point(49., 156.));
+        SendMessageW(hwnd, WM_LBUTTONUP, 0, point(58., 156.));
     }
     let stopped = APP.with(|s| {
         s.borrow()
@@ -2228,14 +2194,6 @@ fn run() -> io::Result<()> {
         // Public demo fixtures only: never expose real tasks, apps or machine statistics.
         app.config = config::Config::default();
         app.todo.tasks.clear();
-        app.launcher.entries = ["Chrome", "VS Code", "Explorer", "SplitPair"]
-            .into_iter()
-            .map(|name| launcher::Entry {
-                name: name.into(),
-                path: PathBuf::new(),
-                available: true,
-            })
-            .collect();
         app.timer = focus::Timer::new(25, 5);
         app.media = media::State {
             available: true,
@@ -2357,11 +2315,6 @@ fn run() -> io::Result<()> {
             .save_png("images/preview-system.png")
             .map_err(io::Error::other)?;
         app.monitor.stop();
-        app.page = Page::Apps;
-        app.renderer
-            .draw(1., 2., &app.view())?
-            .save_png("images/preview-apps.png")
-            .map_err(io::Error::other)?;
         app.page = Page::Today;
         let today = todo::now().date;
         app.todo.tasks = vec![
@@ -2456,11 +2409,10 @@ fn run() -> io::Result<()> {
             std::thread::sleep(Duration::from_millis(250));
             a.monitor.sample();
             println!(
-                "System monitor: CPU {:?}, RAM {:?}, drives {}; launchers available {}",
+                "System monitor: CPU {:?}, RAM {:?}, drives {}",
                 a.monitor.data.cpu,
                 a.monitor.data.ram,
-                a.monitor.data.disks.len(),
-                a.launcher.entries.iter().filter(|e| e.available).count()
+                a.monitor.data.disks.len()
             );
             a.monitor.stop();
         });

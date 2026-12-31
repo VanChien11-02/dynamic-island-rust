@@ -133,8 +133,6 @@ pub fn run(mode: &str, seconds: &str) -> io::Result<()> {
             accent: media.album_accent.unwrap_or(cfg.accent),
             seek_preview: None,
             stats: &stats,
-            apps: &[],
-            launcher_status: "",
         };
         // Same production rasterization and UpdateLayeredWindow, but never show the window.
         window::present(

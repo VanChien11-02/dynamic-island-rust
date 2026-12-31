@@ -248,9 +248,7 @@ impl Renderer {
         } else {
             title
         };
-        self.native_text
-            .width(title, scale * if compact { 12. } else { 17. })
-            > scale * if compact { 108. } else { 207. }
+        self.native_text.width(title, scale * 17.) > scale * 207.
     }
     // fontdue gives an alpha mask. Blend it into tiny-skia's premultiplied RGBA surface.
     fn text(
@@ -1956,108 +1954,6 @@ impl Renderer {
                     }
                 }
             }
-
-            Page::Apps => {
-                self.text(
-                    &mut p,
-                    "Quick launcher",
-                    a(17.),
-                    a(25.),
-                    a(15.),
-                    [245, 247, 252],
-                    reveal,
-                );
-                self.text_fit(
-                    &mut p,
-                    ui.launcher_status,
-                    a(145.),
-                    a(25.),
-                    a(10.),
-                    a(160.),
-                    accent,
-                    reveal,
-                );
-                self.text(
-                    &mut p,
-                    "Edit",
-                    a(322.),
-                    a(25.),
-                    a(11.),
-                    [185, 199, 222],
-                    reveal,
-                );
-                if h > a(132.) {
-                    for i in 0..4 {
-                        let x = 15. + 175. * (i % 2) as f32;
-                        let y = 36. + 52. * (i / 2) as f32;
-                        let entry = ui.apps.get(i);
-                        let available = entry.is_some_and(|e| e.available);
-                        round(
-                            &mut p,
-                            a(x),
-                            a(y),
-                            a(169.),
-                            a(44.),
-                            a(12.),
-                            if available && ui.hover == crate::layout::Hit::Launch(i) {
-                                color(39, 48, 61, alpha)
-                            } else {
-                                color(22, 25, 34, alpha)
-                            },
-                        );
-                        round(
-                            &mut p,
-                            a(x + 9.),
-                            a(y + 7.),
-                            a(30.),
-                            a(30.),
-                            a(10.),
-                            if available {
-                                color(36, 64, 61, alpha)
-                            } else {
-                                color(28, 31, 40, alpha)
-                            },
-                        );
-                        // Four vector launch marks, not font glyphs.
-                        app_mark(
-                            &mut p,
-                            a(x + 24.),
-                            a(y + 22.),
-                            s,
-                            i,
-                            if available {
-                                ac(alpha)
-                            } else {
-                                color(94, 104, 121, alpha)
-                            },
-                        );
-                        self.text_fit(
-                            &mut p,
-                            entry.map(|e| e.name.as_str()).unwrap_or("Empty slot"),
-                            a(x + 47.),
-                            a(y + 19.),
-                            a(12.),
-                            a(113.),
-                            if available {
-                                [241, 244, 250]
-                            } else {
-                                [120, 130, 147]
-                            },
-                            reveal,
-                        );
-                        self.text_fit(
-                            &mut p,
-                            if available { "Open" } else { "Not configured" },
-                            a(x + 47.),
-                            a(y + 33.),
-                            a(10.),
-                            a(113.),
-                            [146, 156, 177],
-                            reveal,
-                        );
-                    }
-                }
-            }
         }
         if let (Some(mut background), Some(slide)) = (backdrop, slide) {
             let t = slide.progress.clamp(0., 1.);
@@ -2113,22 +2009,15 @@ impl Renderer {
                 a(10.),
                 color(25, 28, 37, alpha),
             );
-            let pages = [
-                Page::Media,
-                Page::Tools,
-                Page::System,
-                Page::Apps,
-                Page::Today,
-            ];
-            for (i, page) in pages.into_iter().enumerate() {
-                let x = 15. + 68.8 * i as f32;
+            for (i, page) in layout::NAV_PAGES.into_iter().enumerate() {
+                let x = 15. + layout::NAV_WIDTH * i as f32;
                 let active = ui.page == page || (page == Page::Media && ui.page == Page::Audio);
                 if active || ui.hover == crate::layout::Hit::Page(page) {
                     round(
                         &mut p,
                         a(x),
                         a(146.),
-                        a(68.8),
+                        a(layout::NAV_WIDTH),
                         a(20.),
                         a(10.),
                         if active {
@@ -2140,7 +2029,7 @@ impl Renderer {
                     if active {
                         round(
                             &mut p,
-                            a(x + 28.4),
+                            a(x + layout::NAV_WIDTH / 2. - 6.),
                             a(164.),
                             a(12.),
                             a(1.5),
@@ -2152,7 +2041,7 @@ impl Renderer {
                 nav_icon(
                     &mut p,
                     page,
-                    a(x + 34.4),
+                    a(x + layout::NAV_WIDTH / 2.),
                     a(155.),
                     a(1.),
                     if active || ui.hover == crate::layout::Hit::Page(page) {
@@ -2201,8 +2090,6 @@ pub struct View<'a> {
     pub accent: [u8; 3],
     pub seek_preview: Option<f32>,
     pub stats: &'a crate::monitor::Snapshot,
-    pub apps: &'a [crate::launcher::Entry],
-    pub launcher_status: &'a str,
 }
 fn triangle(p: &mut Pixmap, points: [(f32, f32); 3], c: Color) {
     let mut path = PathBuilder::new();
@@ -2266,21 +2153,6 @@ fn nav_icon(p: &mut Pixmap, page: layout::Page, x: f32, y: f32, s: f32, c: Color
             }
             path.move_to(-7.0, 6.8);
             path.line_to(7.0, 6.8);
-        }
-        Page::Apps => {
-            for row in 0..2 {
-                for col in 0..2 {
-                    if let Some(tile) = rounded(
-                        -6.6 + col as f32 * 7.3,
-                        -6.6 + row as f32 * 7.3,
-                        5.9,
-                        5.9,
-                        1.3,
-                    ) {
-                        p.stroke_path(&tile, &paint, &stroke, tr, None);
-                    }
-                }
-            }
         }
         Page::Today => {
             if let Some(frame) = rounded(-6.9, -5.5, 13.8, 12.7, 1.8) {
@@ -2384,43 +2256,5 @@ fn speaker_icon(p: &mut Pixmap, x: f32, y: f32, s: f32, muted: bool, c: Color) {
             ..Default::default()
         };
         p.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
-    }
-}
-
-fn app_mark(p: &mut Pixmap, x: f32, y: f32, s: f32, index: usize, c: Color) {
-    let dark = color(20, 29, 34, (c.alpha() * 255.0).round() as u8);
-    match index {
-        0 => {
-            circle(p, x, y, 8. * s, c);
-            circle(p, x, y, 3.5 * s, dark);
-        }
-        1 => {
-            triangle(
-                p,
-                [
-                    (x - 8. * s, y),
-                    (x - 1. * s, y - 6. * s),
-                    (x - 1. * s, y + 6. * s),
-                ],
-                c,
-            );
-            triangle(
-                p,
-                [
-                    (x + 8. * s, y),
-                    (x + 1. * s, y - 6. * s),
-                    (x + 1. * s, y + 6. * s),
-                ],
-                c,
-            );
-        }
-        2 => {
-            round(p, x - 8. * s, y - 6. * s, 7. * s, 5. * s, 1.5 * s, c);
-            round(p, x - 8. * s, y - 3. * s, 16. * s, 10. * s, 2. * s, c);
-        }
-        _ => {
-            round(p, x - 8. * s, y - 6. * s, 7. * s, 12. * s, 1.5 * s, c);
-            round(p, x + 1. * s, y - 6. * s, 7. * s, 12. * s, 1.5 * s, c);
-        }
     }
 }

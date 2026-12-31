@@ -8,7 +8,6 @@ pub enum Page {
     Audio,
     Tools,
     System,
-    Apps,
     Today,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -21,8 +20,6 @@ pub enum Hit {
     TimerToggle,
     TimerReset,
     TimerAdjust(crate::focus::Phase, i32),
-    Launch(usize),
-    EditApps,
     TodoAdd,
     TodoSource,
     TodoDate(i32),
@@ -35,14 +32,15 @@ pub enum Hit {
     TodoUndo,
     Other,
 }
+pub const NAV_PAGES: [Page; 4] = [Page::Media, Page::Tools, Page::System, Page::Today];
+pub const NAV_WIDTH: f32 = 344. / NAV_PAGES.len() as f32;
 pub fn tab_direction(from: Page, to: Page) -> f32 {
     let index = |p| match p {
         Page::Media => 0,
         Page::Audio => 1,
         Page::Tools => 2,
         Page::System => 3,
-        Page::Apps => 4,
-        Page::Today => 5,
+        Page::Today => 4,
     };
     if index(to) >= index(from) {
         1.
@@ -53,13 +51,9 @@ pub fn tab_direction(from: Page, to: Page) -> f32 {
 pub fn hit(page: Page, x: f32, y: f32) -> Hit {
     if (146.0..=166.0).contains(&y) && (15.0..359.0).contains(&x) {
         return Hit::Page(
-            [
-                Page::Media,
-                Page::Tools,
-                Page::System,
-                Page::Apps,
-                Page::Today,
-            ][((x - 15.) / 68.8).floor().min(4.) as usize],
+            NAV_PAGES[((x - 15.) / NAV_WIDTH)
+                .floor()
+                .min((NAV_PAGES.len() - 1) as f32) as usize],
         );
     }
     match page {
@@ -145,24 +139,6 @@ pub fn hit(page: Page, x: f32, y: f32) -> Hit {
                 Hit::TodoEdit(row)
             }
         }
-        Page::Apps if (10.0..=30.0).contains(&y) && (312.0..359.0).contains(&x) => Hit::EditApps,
-        Page::Apps if (36.0..=135.0).contains(&y) => {
-            let row = if (36.0..=80.0).contains(&y) {
-                0
-            } else if (88.0..=132.0).contains(&y) {
-                1
-            } else {
-                return Hit::Other;
-            };
-            let col = if (15.0..184.0).contains(&x) {
-                0
-            } else if (190.0..359.0).contains(&x) {
-                1
-            } else {
-                return Hit::Other;
-            };
-            Hit::Launch(row * 2 + col)
-        }
         _ => Hit::Other,
     }
 }
@@ -217,7 +193,12 @@ mod tests {
             hit(Page::Tools, 340., 105.),
             Hit::TimerAdjust(crate::focus::Phase::Break, 1)
         );
-        assert_eq!(hit(Page::Apps, 270., 100.), Hit::Launch(3));
+        for (i, page) in NAV_PAGES.into_iter().enumerate() {
+            assert_eq!(
+                hit(Page::Media, 15. + (i as f32 + 0.5) * NAV_WIDTH, 156.),
+                Hit::Page(page)
+            );
+        }
         assert_eq!(hit(Page::Media, 190., 156.), Hit::Page(Page::System));
         assert_eq!(hit(Page::Media, 325., 156.), Hit::Page(Page::Today));
         assert_eq!(hit(Page::Today, 90., 50.), Hit::TodoToggle(0));
