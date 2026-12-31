@@ -6,7 +6,7 @@
 
 **A lightweight, native desktop companion for Windows 10.**
 
-Media controls · Pomodoro · System monitor · Quick launcher · Daily agenda
+Media controls · Pomodoro · System monitor · Daily agenda
 
 [![Rust](https://img.shields.io/badge/Rust-native-orange?logo=rust)](https://www.rust-lang.org/)
 [![Windows](https://img.shields.io/badge/Windows-10%20x64-0078D4?logo=windows)](https://www.microsoft.com/windows)
@@ -26,20 +26,19 @@ A Dynamic Island-inspired overlay built from scratch in Rust and Win32. It stays
 
 [Watch or download the MP4 demo](images/demo.mp4).
 
-The demo uses illustrative media, tasks, calendar entries and system statistics; no personal desktop data is included.
+The launch video shows the v0.7.2 release. The screenshots below show the current development branch, including the four-tab layout. Build from source for the unreleased changes. The demo uses illustrative media, tasks, calendar entries and system statistics; no personal desktop data is included.
 
 ## Features
 
 | | |
 | --- | --- |
-| **Media** | Artwork, marquee for long titles, playback controls, seeking when supported by the Windows media session and volume controls. |
+| **Media** | Artwork, fixed compact title with ellipsis and marquee for long titles only in expanded Media, playback controls, seeking when supported by the Windows media session and volume controls. |
 | **Pomodoro** | Configurable focus/break durations, pause/reset, compact live countdown and completion notification. |
 | **System** | CPU, RAM and disk usage; samples only while the panel is open. |
-| **Apps** | Four configurable shortcuts to local applications. |
 | **Today** | Daily agenda, local tasks, dates and optional reminders, direct delete/Undo for completed tasks, read-only Windows Calendar integration where available. |
 | **Desktop experience** | Drag the overlay, reset its position, pin it open, hide it in fullscreen and use the system tray to show/hide or exit. |
 
-Compact live activities show media, focus or the clock. First playback and a new media title automatically expand the panel briefly; pausing and resuming the same content does not. The tray checkbox **Auto-expand new media** enables/disables this behavior and saves the preference. Icon-only tabs use a short slide/fade transition; controls are guarded until the animation settles. Power, USB, volume and default audio-output changes can trigger transient notifications.
+Compact live activities show media, focus or the clock. First playback and a new media title automatically expand the panel briefly; pausing and resuming the same content does not. The tray checkbox **Auto-expand new media** enables/disables this behavior and saves the preference. Icon-only tabs use a short slide/fade transition; controls are guarded until the animation settles. Power, USB, Bluetooth connection/disconnection (including device name when available), volume and default audio-output changes can trigger transient notifications.
 
 ## Screenshots
 
@@ -48,8 +47,8 @@ Compact live activities show media, focus or the clock. First playback and a new
 | ![Media player](images/preview-expanded.png) | ![Focus timer](images/preview-tools.png) |
 | **System monitor** | **Today agenda** |
 | ![System monitor](images/preview-system.png) | ![Today agenda](images/preview-today.png) |
-| **Quick launcher** | **Add task** |
-| ![App launcher](images/preview-apps.png) | ![New task form](images/preview-task-form.png) |
+| **Compact media** | **Add task** |
+| ![Compact media](images/preview-compact.png) | ![New task form](images/preview-task-form.png) |
 
 [All-day task form preview](images/preview-task-form-all-day.png).
 
@@ -57,7 +56,7 @@ Compact live activities show media, focus or the clock. First playback and a new
 
 1. Download **dynamic-island.exe** from the [latest release](https://github.com/VanChien11-02/dynamic-island-rust/releases/latest).
 2. Save it in a folder of your choice and run it on Windows 10 x64. No installer, Electron, WebView2 or administrator privileges required.
-3. Hover to expand. Click a blank area to pin/unpin, drag it to reposition, and click the five icons to navigate.
+3. Hover to expand. Click a blank area to pin/unpin, drag it to reposition, and click the navigation icons to navigate.
 4. Open the tray icon menu to show/hide, reset the position, edit configuration or exit.
 5. Optional: add a shortcut to the EXE in the Windows `shell:startup` folder to start it after signing in. This is not enabled automatically on other machines.
 
@@ -89,9 +88,9 @@ The native smoke check uses isolated test tasks and configuration; the preview c
 
 - **Native Win32 overlay:** layered window, alpha rendering and DPI-aware layout.
 - **Tiny-skia + fontdue:** custom vector UI and Windows-linked font fallback, with no webview.
-- **Windows APIs:** media session (GSMTC), Core Audio, battery/device notifications, system statistics and read-only appointments.
+- **Windows APIs:** media session (GSMTC), Core Audio, battery/device notifications (including Bluetooth Classic and BLE), system statistics and read-only appointments.
 - **Event-driven:** Windows message loop; animation and sampling timers run only when needed.
-- **Local state:** task storage, configuration, launcher and the saved position live under `%LOCALAPPDATA%\DynamicIsland` and are not tracked by Git.
+- **Local state:** task storage, configuration and the saved position live under `%LOCALAPPDATA%\DynamicIsland` and are not tracked by Git.
 
 Read the [detailed development and usage guide (Vietnamese)](docs/DEVELOPMENT.md) for configuration, shortcuts, limitations and test procedures. See [CHANGELOG](docs/CHANGELOG.md) for release notes.
 
@@ -105,7 +104,7 @@ Measured with **v0.7.1 (release)** on Windows 10 Pro (build 19045), Intel Core i
 | Synthetic compact idle | 15.23 s | 29.13 MiB | 22.46 MiB | 0.000% |
 | Synthetic expanded media, long-title marquee | 15.20 s | 29.66 MiB | 22.93 MiB | 9.457% |
 
-CPU is normalized across all four logical processors. Idle/active synthetic tests use the same renderer and timer path in a hidden window, without live integrations or visible compositor work. The full-app sample is observational, not a controlled idle test. Continuous full-frame redraws at a requested 16 ms interval are materially more expensive than idle; 0.000% means no measurable CPU-time increase over that sample.
+CPU is normalized across all four logical processors. Idle/active synthetic tests use the same renderer and timer path in a hidden window, without live integrations or visible compositor work. The full-app sample is observational, not a controlled idle test. Continuous full-frame redraws at a requested 16 ms interval are materially more expensive than idle. In the current development branch, compact playback requests a 125 ms timer even for long titles; scrolling is limited to expanded Media. This is a timer change, not a new CPU/RAM benchmark; 0.000% means no measurable CPU-time increase over that sample.
 
 Reproduce the measurements with [the performance script](scripts/measure-performance.ps1); see [methodology and detailed results](docs/PERFORMANCE.md). Values vary by machine, DPI and workload.
 

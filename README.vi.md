@@ -6,7 +6,7 @@
 
 **Tiện ích desktop native, gọn nhẹ dành cho Windows 10.**
 
-Điều khiển media · Pomodoro · Giám sát hệ thống · Khởi chạy ứng dụng · Lịch công việc
+Điều khiển media · Pomodoro · Giám sát hệ thống · Lịch công việc
 
 [![Rust](https://img.shields.io/badge/Rust-native-orange?logo=rust)](https://www.rust-lang.org/)
 [![Windows](https://img.shields.io/badge/Windows-10%20x64-0078D4?logo=windows)](https://www.microsoft.com/windows)
@@ -26,20 +26,19 @@ Dynamic Island Rust là một tiện ích nổi lấy cảm hứng từ Dynamic 
 
 [Xem hoặc tải video MP4](images/demo.mp4).
 
-Video sử dụng media, công việc, sự kiện lịch và số liệu hệ thống minh họa; không chứa dữ liệu desktop cá nhân.
+Video launch minh họa bản phát hành v0.7.2. Ảnh giao diện bên dưới phản ánh nhánh phát triển hiện tại với bốn tab; biên dịch từ mã nguồn để thử các thay đổi chưa phát hành. Video sử dụng media, công việc, sự kiện lịch và số liệu hệ thống minh họa; không chứa dữ liệu desktop cá nhân.
 
 ## Tính năng
 
 | Tính năng | Mô tả |
 | --- | --- |
-| **Media** | Hiển thị ảnh bìa, cuộn tiêu đề dài, điều khiển phát nhạc, tua nếu phiên phát media trên Windows hỗ trợ và điều chỉnh âm lượng. |
+| **Media** | Hiển thị ảnh bìa, tiêu đề thu gọn đứng yên với dấu ba chấm, chỉ cuộn tiêu đề dài khi mở Media, điều khiển phát nhạc, tua nếu phiên phát media trên Windows hỗ trợ và điều chỉnh âm lượng. |
 | **Pomodoro** | Tùy chỉnh thời lượng tập trung/nghỉ, tạm dừng/đặt lại bộ đếm, hiển thị thời gian còn lại ở chế độ thu gọn và thông báo khi hoàn thành. |
 | **Hệ thống** | Theo dõi CPU, RAM và dung lượng ổ đĩa; chỉ lấy mẫu khi tab này đang mở. |
-| **Ứng dụng** | Bốn lối tắt có thể tùy chỉnh để khởi chạy các ứng dụng cục bộ. |
 | **Lịch hôm nay** | Xem lịch theo ngày, quản lý công việc cục bộ, đặt ngày và giờ nhắc tùy chọn, xóa trực tiếp công việc đã hoàn thành hoặc hoàn tác, tích hợp Windows Calendar ở chế độ chỉ đọc khi hệ thống hỗ trợ. |
 | **Trải nghiệm desktop** | Kéo thả để đổi vị trí, đặt lại vị trí, ghim giao diện mở rộng, tự ẩn khi ở chế độ toàn màn hình và dùng khay hệ thống để hiện/ẩn hoặc thoát. |
 
-Ở chế độ thu gọn, tiện ích hiển thị media, bộ đếm Pomodoro hoặc đồng hồ. Khi bắt đầu phát hoặc chuyển sang nội dung media mới, Island tự mở rộng trong chốc lát; tạm dừng rồi phát tiếp cùng nội dung không làm mở rộng. Bật/tắt **Auto-expand new media** trong khay hệ thống; tùy chọn được lưu. Các tab dạng biểu tượng có hiệu ứng trượt và mờ ngắn khi chuyển đổi; nút điều khiển được bảo vệ cho đến khi hiệu ứng kết thúc. Các thay đổi về nguồn điện, USB, âm lượng và thiết bị âm thanh đầu ra mặc định có thể kích hoạt thông báo tạm thời.
+Ở chế độ thu gọn, tiện ích hiển thị media, bộ đếm Pomodoro hoặc đồng hồ. Khi bắt đầu phát hoặc chuyển sang nội dung media mới, Island tự mở rộng trong chốc lát; tạm dừng rồi phát tiếp cùng nội dung không làm mở rộng. Bật/tắt **Auto-expand new media** trong khay hệ thống; tùy chọn được lưu. Các tab dạng biểu tượng có hiệu ứng trượt và mờ ngắn khi chuyển đổi; nút điều khiển được bảo vệ cho đến khi hiệu ứng kết thúc. Các thay đổi về nguồn điện, USB, kết nối/ngắt Bluetooth (kèm tên thiết bị nếu có), âm lượng và thiết bị âm thanh đầu ra mặc định có thể kích hoạt thông báo tạm thời.
 
 ## Ảnh giao diện
 
@@ -48,8 +47,8 @@ Video sử dụng media, công việc, sự kiện lịch và số liệu hệ t
 | ![Trình điều khiển media](images/preview-expanded.png) | ![Bộ đếm tập trung](images/preview-tools.png) |
 | **Giám sát hệ thống** | **Lịch hôm nay** |
 | ![Giám sát hệ thống](images/preview-system.png) | ![Lịch hôm nay](images/preview-today.png) |
-| **Khởi chạy ứng dụng** | **Thêm công việc** |
-| ![Khởi chạy ứng dụng](images/preview-apps.png) | ![Biểu mẫu thêm công việc](images/preview-task-form.png) |
+| **Media thu gọn** | **Thêm công việc** |
+| ![Media thu gọn](images/preview-compact.png) | ![Biểu mẫu thêm công việc](images/preview-task-form.png) |
 
 [Xem form công việc cả ngày](images/preview-task-form-all-day.png).
 
@@ -57,7 +56,7 @@ Video sử dụng media, công việc, sự kiện lịch và số liệu hệ t
 
 1. Tải **dynamic-island.exe** tại [bản phát hành mới nhất](https://github.com/VanChien11-02/dynamic-island-rust/releases/latest).
 2. Lưu tệp vào thư mục tùy chọn và chạy trực tiếp trên Windows 10 x64. Không cần cài đặt, Electron, WebView2 hoặc quyền quản trị viên.
-3. Rê chuột để mở rộng. Nhấp vào vùng trống để ghim hoặc bỏ ghim, kéo thả để đổi vị trí và nhấp vào năm biểu tượng để chuyển tab.
+3. Rê chuột để mở rộng. Nhấp vào vùng trống để ghim hoặc bỏ ghim, kéo thả để đổi vị trí và nhấp vào các biểu tượng điều hướng để chuyển tab.
 4. Mở menu biểu tượng trong khay hệ thống để hiện/ẩn, đặt lại vị trí, chỉnh sửa cấu hình hoặc thoát.
 5. Tùy chọn: thêm lối tắt đến tệp EXE vào thư mục Windows `shell:startup` để chạy sau khi đăng nhập. Tính năng này không được bật tự động trên các máy khác.
 
@@ -89,13 +88,15 @@ Bài kiểm tra native sử dụng dữ liệu công việc và cấu hình ki�
 
 - **Win32 native:** cửa sổ layered, kết xuất alpha và bố cục nhận biết DPI.
 - **Tiny-skia + fontdue:** giao diện vector tùy chỉnh và cơ chế dự phòng font liên kết của Windows, không dùng webview.
-- **Windows APIs:** phiên phát media (GSMTC), Core Audio, thông báo pin/thiết bị, số liệu hệ thống và đọc sự kiện lịch.
+- **Windows APIs:** phiên phát media (GSMTC), Core Audio, thông báo pin/thiết bị (Bluetooth Classic và BLE), số liệu hệ thống và đọc sự kiện lịch.
 - **Hướng sự kiện:** sử dụng vòng lặp thông điệp Windows; bộ hẹn giờ hiệu ứng và lấy mẫu chỉ chạy khi cần thiết.
-- **Dữ liệu cục bộ:** công việc, cấu hình, lối tắt và vị trí lưu tại `%LOCALAPPDATA%\DynamicIsland`, không được Git theo dõi.
+- **Dữ liệu cục bộ:** công việc, cấu hình và vị trí lưu tại `%LOCALAPPDATA%\DynamicIsland`, không được Git theo dõi.
 
 Đọc [hướng dẫn phát triển và sử dụng chi tiết (tiếng Việt)](docs/DEVELOPMENT.md) để tìm hiểu cấu hình, lối tắt, giới hạn và quy trình kiểm thử. Xem [CHANGELOG](docs/CHANGELOG.md) để theo dõi những thay đổi của các phiên bản.
 
 ## Hiệu năng
+
+Nhánh phát triển hiện tại dùng timer 125 ms khi phát media thu gọn, kể cả tiêu đề dài; chỉ cuộn khi mở Media. Đây là thay đổi tần suất vẽ lại, chưa phải số đo CPU/RAM mới.
 
 Đo trên **v0.7.1 (release)**, Windows 10 Pro (build 19045), Intel Core i5-6300U (2 nhân / 4 luồng), RAM 16 GiB.
 
