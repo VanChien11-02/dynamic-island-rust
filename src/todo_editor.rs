@@ -14,16 +14,19 @@ use windows_sys::Win32::{
     UI::{
         Controls::*,
         HiDpi::GetDpiForSystem,
-        Input::KeyboardAndMouse::{EnableWindow, SetFocus},
+        Input::KeyboardAndMouse::{EnableWindow, IsWindowEnabled, SetFocus},
         WindowsAndMessaging::*,
     },
 };
-const BG: u32 = rgb(16, 20, 28);
-const INPUT: u32 = rgb(34, 42, 55);
-const WHITE: u32 = rgb(239, 244, 252);
-const MUTED: u32 = rgb(153, 169, 192);
-const ACCENT: u32 = rgb(78, 213, 172);
-const ERROR: u32 = rgb(255, 153, 149);
+// The native Windows date/time controls use light surfaces. Match the
+// entire form to them instead of mixing white pickers with a dark dialog.
+const BG: u32 = rgb(247, 249, 252);
+const INPUT: u32 = rgb(255, 255, 255);
+const INK: u32 = rgb(27, 42, 58);
+const MUTED: u32 = rgb(80, 100, 124);
+const ACCENT: u32 = rgb(8, 120, 97);
+const ERROR: u32 = rgb(176, 43, 48);
+const SECONDARY: u32 = rgb(232, 237, 244);
 const fn rgb(r: u32, g: u32, b: u32) -> u32 {
     r | (g << 8) | (b << 16)
 }
@@ -202,8 +205,8 @@ fn open_inner(owner: HWND, task: Option<crate::todo::Task>, day: &str, show: boo
         let mut wr = RECT {
             left: 0,
             top: 0,
-            right: s(438),
-            bottom: s(274),
+            right: s(456),
+            bottom: s(316),
         };
         AdjustWindowRectEx(&mut wr, style, 0, ex);
         let (width, height) = (wr.right - wr.left, wr.bottom - wr.top);
@@ -243,8 +246,8 @@ fn open_inner(owner: HWND, task: Option<crate::todo::Task>, day: &str, show: boo
         if h.is_null() {
             return;
         }
-        // Supported Windows 10/11 builds draw a dark title bar; older builds fall back to the standard frame.
-        let dark = 1i32;
+        // Use the normal light title bar to match the native pickers.
+        let dark = 0i32;
         if DwmSetWindowAttribute(h, 20, (&dark as *const i32).cast(), 4) < 0 {
             DwmSetWindowAttribute(h, 19, (&dark as *const i32).cast(), 4);
         }
@@ -266,8 +269,8 @@ fn open_inner(owner: HWND, task: Option<crate::todo::Task>, day: &str, show: boo
                 wide("Segoe UI").as_ptr(),
             )
         };
-        let body = font(15, 400);
-        let heading = font(21, 600);
+        let body = font(14, 400);
+        let heading = font(22, 600);
         let small = font(12, 400);
         let bg = CreateSolidBrush(BG);
         let input = CreateSolidBrush(INPUT);
@@ -313,40 +316,60 @@ fn open_inner(owner: HWND, task: Option<crate::todo::Task>, day: &str, show: boo
             } else {
                 "New task"
             },
-            20,
-            13,
-            260,
-            29,
+            24,
+            14,
+            360,
+            30,
             301,
             heading,
         );
-        label("LOCAL TASK", 320, 19, 100, 19, 302, small);
+        label(
+            if task.is_some() {
+                "Update the task details."
+            } else {
+                "Plan a task for your day."
+            },
+            24,
+            44,
+            408,
+            20,
+            302,
+            small,
+        );
+        label("Task name", 24, 74, 408, 18, 303, small);
         let title = child(
             "EDIT",
             task.as_ref().map(|t| t.title.as_str()).unwrap_or(""),
             WS_TABSTOP | ES_AUTOHSCROLL as u32 | WS_BORDER,
-            20,
-            51,
-            398,
-            43,
+            24,
+            94,
+            408,
+            33,
             201,
-            heading,
+            body,
         );
         SendMessageW(
             title,
             EM_SETCUEBANNER,
             1,
-            wide("Add title").as_ptr() as LPARAM,
+            wide("e.g. Review project notes").as_ptr() as LPARAM,
         );
-        label("Date", 20, 108, 200, 18, 304, small);
-        label("Time", 238, 108, 180, 18, 305, small);
+        let margin = s(8).max(1) as usize;
+        SendMessageW(
+            title,
+            EM_SETMARGINS,
+            (EC_LEFTMARGIN | EC_RIGHTMARGIN) as usize,
+            (margin | (margin << 16)) as LPARAM,
+        );
+        label("Date", 24, 141, 205, 18, 304, small);
+        label("Reminder time", 244, 141, 188, 18, 305, small);
         let date = child(
             "SysDateTimePick32",
             "",
             WS_TABSTOP | DTS_SHORTDATEFORMAT,
-            20,
-            130,
-            200,
+            24,
+            161,
+            205,
             34,
             202,
             body,
@@ -355,7 +378,7 @@ fn open_inner(owner: HWND, task: Option<crate::todo::Task>, day: &str, show: boo
             date,
             DTM_SETFORMATW,
             0,
-            wide("yyyy-MM-dd").as_ptr() as LPARAM,
+            wide("dd MMM yyyy").as_ptr() as LPARAM,
         );
         pick_date(
             date,
@@ -368,9 +391,9 @@ fn open_inner(owner: HWND, task: Option<crate::todo::Task>, day: &str, show: boo
             "SysDateTimePick32",
             "",
             WS_TABSTOP | DTS_TIMEFORMAT | DTS_UPDOWN,
-            238,
-            130,
-            180,
+            244,
+            161,
+            188,
             34,
             203,
             body,
@@ -379,34 +402,50 @@ fn open_inner(owner: HWND, task: Option<crate::todo::Task>, day: &str, show: boo
         let default_minute = task.as_ref().and_then(|t| t.minute).unwrap_or(9 * 60);
         pick_time(time, default_minute);
         EnableWindow(time, if all_day { 0 } else { 1 });
-        button("Today", 20, 171, 92, 30, 104);
-        button("Tomorrow", 118, 171, 102, 30, 105);
-        let all_day_button = button(
-            if all_day {
-                "All day: ON"
-            } else {
-                "All day: OFF"
-            },
-            238,
-            171,
-            180,
-            30,
+        button("Today", 24, 203, 96, 28, 104);
+        button("Tomorrow", 128, 203, 101, 28, 105);
+        let all_day_button = child(
+            "BUTTON",
+            "All day (no reminder time)",
+            WS_TABSTOP | BS_AUTOCHECKBOX as u32,
+            244,
+            203,
+            188,
+            28,
             106,
-        );
-        let status = label(
-            "Timed tasks trigger a reminder while Island is running.",
-            20,
-            208,
-            398,
-            20,
-            309,
             small,
         );
+        SendMessageW(
+            all_day_button,
+            BM_SETCHECK,
+            if all_day {
+                BST_CHECKED as usize
+            } else {
+                BST_UNCHECKED as usize
+            },
+            0,
+        );
+        let status = label(status_text(all_day), 24, 240, 408, 28, 309, small);
+        child(
+            "STATIC", "", 0x10, // SS_ETCHEDHORZ
+            24, 270, 408, 1, 310, small,
+        );
         if task.is_some() {
-            button("Delete", 20, 235, 90, 32, 103);
+            button("Delete", 24, 278, 90, 32, 103);
         }
-        button("Cancel", 226, 235, 88, 32, 102);
-        button("Save", 322, 235, 96, 32, 101);
+        button("Cancel", 239, 278, 88, 32, 102);
+        button(
+            if task.is_some() {
+                "Save changes"
+            } else {
+                "Add task"
+            },
+            335,
+            278,
+            97,
+            32,
+            101,
+        );
         EDITOR.with(|e| {
             *e.borrow_mut() = Some(Editor {
                 hwnd: h,
@@ -431,7 +470,14 @@ fn open_inner(owner: HWND, task: Option<crate::todo::Task>, day: &str, show: boo
         }
     }
 }
-unsafe fn capture_preview(h: HWND) -> std::io::Result<()> {
+fn status_text(all_day: bool) -> &'static str {
+    if all_day {
+        "All-day task. No time reminder is set."
+    } else {
+        "Island will remind you at the selected time while it is running."
+    }
+}
+unsafe fn capture_preview(h: HWND, filename: &str) -> std::io::Result<()> {
     // Render only our own test dialog, without activating it.
     ShowWindow(h, SW_SHOWNOACTIVATE);
     UpdateWindow(h);
@@ -479,8 +525,7 @@ unsafe fn capture_preview(h: HWND) -> std::io::Result<()> {
     DeleteObject(bitmap);
     DeleteDC(dc);
     std::fs::create_dir_all("images")?;
-    p.save_png("images/preview-task-form.png")
-        .map_err(std::io::Error::other)
+    p.save_png(filename).map_err(std::io::Error::other)
 }
 pub fn check_editor(owner: HWND) -> bool {
     open_inner(owner, None, &crate::todo::now().date, false);
@@ -491,10 +536,10 @@ pub fn check_editor(owner: HWND) -> bool {
     });
     if let Some((h, title, date, time)) = controls {
         unsafe {
-            set_text(title, "Prepare Spring Security notes");
+            set_text(title, "Review project notes");
             pick_time(time, 14 * 60 + 30);
             SendMessageW(h, WM_COMMAND, 106, 0);
-            if let Err(e) = capture_preview(h) {
+            if let Err(e) = capture_preview(h, "images/preview-task-form.png") {
                 eprintln!("Form preview: {e}");
             }
             set_text(title, "Native task test");
@@ -513,11 +558,24 @@ pub fn check_editor(owner: HWND) -> bool {
             SendMessageW(h, WM_COMMAND, 104, 0);
             pick_time(time, 9 * 60);
             SendMessageW(h, WM_COMMAND, 106, 0);
-            if !EDITOR.with(|e| e.borrow().as_ref().is_some_and(|e| e.all_day)) {
+            if !EDITOR.with(|e| {
+                e.borrow().as_ref().is_some_and(|e| {
+                    e.all_day
+                        && SendMessageW(e.all_day_button, BM_GETCHECK, 0, 0) == BST_CHECKED as isize
+                        && IsWindowEnabled(e.time) == 0
+                })
+            }) {
                 DestroyWindow(h);
                 return false;
             }
+            if let Err(e) = capture_preview(h, "images/preview-task-form-all-day.png") {
+                eprintln!("All-day form preview: {e}");
+            }
             SendMessageW(h, WM_COMMAND, 106, 0);
+            if IsWindowEnabled(time) == 0 {
+                DestroyWindow(h);
+                return false;
+            }
             pick_time(time, 9 * 60);
             SendMessageW(h, WM_COMMAND, 101, 0);
         }
@@ -534,20 +592,20 @@ unsafe fn draw_button(d: &DRAWITEMSTRUCT) {
     let primary = d.CtlID == 101;
     let fill = if primary {
         if selected {
-            rgb(50, 175, 140)
+            rgb(5, 96, 78)
         } else {
             ACCENT
         }
     } else if d.CtlID == 103 {
         if selected {
-            rgb(90, 47, 55)
+            rgb(251, 211, 214)
         } else {
-            rgb(60, 37, 45)
+            rgb(255, 232, 234)
         }
     } else if selected {
-        rgb(65, 79, 99)
+        rgb(209, 220, 232)
     } else {
-        INPUT
+        SECONDARY
     };
     let brush = CreateSolidBrush(fill);
     let old_brush = SelectObject(d.hDC, brush);
@@ -556,7 +614,8 @@ unsafe fn draw_button(d: &DRAWITEMSTRUCT) {
     let bg = CreateSolidBrush(BG);
     FillRect(d.hDC, &r, bg);
     DeleteObject(bg);
-    RoundRect(d.hDC, r.left, r.top, r.right, r.bottom, 12, 12);
+    let radius = ((GetDpiForSystem().max(96) as f32 / 96.) * 8.).round() as i32;
+    RoundRect(d.hDC, r.left, r.top, r.right, r.bottom, radius, radius);
     SelectObject(d.hDC, old_brush);
     SelectObject(d.hDC, old_pen);
     DeleteObject(brush);
@@ -564,11 +623,11 @@ unsafe fn draw_button(d: &DRAWITEMSTRUCT) {
     SetTextColor(
         d.hDC,
         if primary {
-            BG
+            rgb(255, 255, 255)
         } else if d.CtlID == 103 {
             ERROR
         } else {
-            WHITE
+            INK
         },
     );
     let font = EDITOR.with(|e| e.borrow().as_ref().map(|e| e.body));
@@ -606,7 +665,7 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
             }
             1
         }
-        WM_CTLCOLOREDIT | WM_CTLCOLORSTATIC => {
+        WM_CTLCOLOREDIT | WM_CTLCOLORSTATIC | WM_CTLCOLORBTN => {
             let hdc = w as HDC;
             let id = GetDlgCtrlID(l as HWND);
             let b = EDITOR.with(|e| {
@@ -618,8 +677,8 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
                 SetBkColor(hdc, if m == WM_CTLCOLOREDIT { INPUT } else { BG });
                 SetTextColor(
                     hdc,
-                    if m == WM_CTLCOLOREDIT || id == 301 {
-                        WHITE
+                    if m == WM_CTLCOLOREDIT || matches!(id, 301 | 303 | 304 | 305 | 106) {
+                        INK
                     } else if id == 309 && text(l as HWND).starts_with("Not saved") {
                         ERROR
                     } else {
@@ -738,19 +797,22 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
                     let mut e = e.borrow_mut();
                     e.as_mut().map(|e| {
                         e.all_day = !e.all_day;
-                        (e.time, e.all_day_button, e.all_day)
+                        (e.time, e.all_day_button, e.status, e.all_day)
                     })
                 });
-                if let Some((time, button, all_day)) = fields {
+                if let Some((time, button, status, all_day)) = fields {
                     EnableWindow(time, if all_day { 0 } else { 1 });
-                    set_text(
+                    SendMessageW(
                         button,
+                        BM_SETCHECK,
                         if all_day {
-                            "All day: ON"
+                            BST_CHECKED as usize
                         } else {
-                            "All day: OFF"
+                            BST_UNCHECKED as usize
                         },
+                        0,
                     );
+                    set_text(status, status_text(all_day));
                     InvalidateRect(button, null(), 1);
                 }
                 0

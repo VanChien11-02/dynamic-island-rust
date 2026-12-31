@@ -1,6 +1,6 @@
 [package]
 name = "dynamic-island"
-version = "0.7.0"
+version = "0.7.1"
 license = "MIT"
 description = "Lightweight Dynamic Island-inspired desktop overlay for Windows"
 repository = "https://github.com/VanChien11-02/dynamic-island-rust"
