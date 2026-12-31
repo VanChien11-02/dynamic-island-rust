@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.7.2 — modern task editor, media auto-expand and launch video
+
+- Rebuilt the Add/Edit Task dialog with a rounded, borderless dark layout, native Unicode text input, an interactive monthly calendar, direct 24-hour time entry, 15-minute controls, and quick presets.
+- Added first/new-media auto-expand for approximately 3.2 seconds, without reopening on pause/resume of the same media; the tray checkbox persists the setting and respects manual hide/fullscreen.
+- Replaced the README demo with a 20-second product launch video using synthetic UI data and native rendered animation frames.
+- Updated both READMEs, task previews and development guide. The documented RAM/CPU baseline remains explicitly measured on v0.7.1.
+- 30 unit tests and native smoke checks.
+
 ## v0.7.1 — clearer tasks and measurable performance
 
 - Redesigned the native Add/Edit Task dialog with a consistent light palette, easier-to-read date and time fields, a standard All day checkbox and clearer reminder feedback.
