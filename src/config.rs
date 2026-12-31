@@ -21,6 +21,7 @@ pub struct Config {
     pub break_minutes: u32,
     pub hide_fullscreen: bool,
     pub album_accent: bool,
+    pub auto_expand_media: bool,
 }
 impl Default for Config {
     fn default() -> Self {
@@ -34,10 +35,11 @@ impl Default for Config {
             break_minutes: 5,
             hide_fullscreen: true,
             album_accent: true,
+            auto_expand_media: true,
         }
     }
 }
-const DEFAULT:&str="# Dynamic Island v0.4 — save and restart to apply\nsize_percent=100\nposition=top-center\noffset_y=6\nanimation_ms=230\naccent=#4ED5AC\nfocus_minutes=25\nbreak_minutes=5\nhide_fullscreen=true\nalbum_accent=true\n";
+const DEFAULT:&str="# Dynamic Island v0.4 — save and restart to apply\nsize_percent=100\nposition=top-center\noffset_y=6\nanimation_ms=230\naccent=#4ED5AC\nfocus_minutes=25\nbreak_minutes=5\nhide_fullscreen=true\nalbum_accent=true\nauto_expand_media=true\n";
 fn invalid(s: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, s.into())
 }
@@ -80,6 +82,13 @@ fn parse(text: &str) -> io::Result<Config> {
             }
             "album_accent" => {
                 cfg.album_accent = match value {
+                    "true" => true,
+                    "false" => false,
+                    _ => return Err(bad()),
+                }
+            }
+            "auto_expand_media" => {
+                cfg.auto_expand_media = match value {
                     "true" => true,
                     "false" => false,
                     _ => return Err(bad()),
@@ -128,30 +137,31 @@ fn update_minutes(text: &str, focus: u32, rest: u32) -> io::Result<String> {
     if !(1..=120).contains(&focus) || !(1..=60).contains(&rest) {
         return Err(invalid("Pomodoro duration out of range"));
     }
+    update_options(
+        text,
+        &[
+            ("focus_minutes", focus.to_string()),
+            ("break_minutes", rest.to_string()),
+        ],
+    )
+}
+fn update_options(text: &str, options: &[(&str, String)]) -> io::Result<String> {
     parse(text)?;
     let mut result = String::new();
-    let mut found = [false; 2];
+    let mut found = vec![false; options.len()];
     for line in text.split_inclusive('\n') {
         let key = line
             .trim_start_matches('\u{feff}')
             .trim()
             .split_once('=')
             .map(|(k, _)| k.trim());
-        let index = match key {
-            Some("focus_minutes") => Some(0),
-            Some("break_minutes") => Some(1),
-            _ => None,
-        };
+        let index = options.iter().position(|(name, _)| key == Some(*name));
         if let Some(i) = index {
             found[i] = true;
             if line.starts_with('\u{feff}') {
                 result.push('\u{feff}');
             }
-            result.push_str(&format!(
-                "{}={}",
-                ["focus_minutes", "break_minutes"][i],
-                [focus, rest][i]
-            ));
+            result.push_str(&format!("{}={}", options[i].0, options[i].1));
             if line.ends_with("\r\n") {
                 result.push_str("\r\n");
             } else if line.ends_with('\n') {
@@ -161,16 +171,12 @@ fn update_minutes(text: &str, focus: u32, rest: u32) -> io::Result<String> {
             result.push_str(line);
         }
     }
-    for i in 0..2 {
+    for i in 0..options.len() {
         if !found[i] {
             if !result.is_empty() && !result.ends_with('\n') {
                 result.push('\n');
             }
-            result.push_str(&format!(
-                "{}={}\n",
-                ["focus_minutes", "break_minutes"][i],
-                [focus, rest][i]
-            ));
+            result.push_str(&format!("{}={}\n", options[i].0, options[i].1));
         }
     }
     Ok(result)
@@ -178,6 +184,14 @@ fn update_minutes(text: &str, focus: u32, rest: u32) -> io::Result<String> {
 pub fn save_minutes(path: &std::path::Path, focus: u32, rest: u32) -> io::Result<()> {
     let existing = fs::read_to_string(path)?;
     let next = update_minutes(&existing, focus, rest)?;
+    save_config(path, &next)
+}
+pub fn save_auto_expand_media(path: &std::path::Path, enabled: bool) -> io::Result<()> {
+    let existing = fs::read_to_string(path)?;
+    let next = update_options(&existing, &[("auto_expand_media", enabled.to_string())])?;
+    save_config(path, &next)
+}
+fn save_config(path: &std::path::Path, next: &str) -> io::Result<()> {
     let temp = path.with_extension(format!("ini.{}.tmp", std::process::id()));
     let mut f = OpenOptions::new()
         .write(true)
@@ -212,6 +226,21 @@ mod tests {
         assert!(update_minutes("size_percent=90", 20, 4)
             .unwrap()
             .contains("break_minutes=4"));
+    }
+    #[test]
+    fn media_auto_expand_defaults_on_and_persists_without_touching_other_settings() {
+        let original = "# config\r\nfocus_minutes=42\r\nsize_percent=90\r\n";
+        assert!(parse(original).unwrap().auto_expand_media);
+        let disabled = update_options(original, &[("auto_expand_media", "false".into())]).unwrap();
+        assert!(disabled.starts_with(original));
+        assert!(!parse(&disabled).unwrap().auto_expand_media);
+        let enabled = update_options(&disabled, &[("auto_expand_media", "true".into())]).unwrap();
+        let cfg = parse(&enabled).unwrap();
+        assert!(cfg.auto_expand_media);
+        assert_eq!(cfg.focus_minutes, 42);
+        assert_eq!(cfg.size_percent, 90);
+        assert_eq!(enabled.matches("auto_expand_media=").count(), 1);
+        assert!(parse("auto_expand_media=yes").is_err());
     }
     #[test]
     fn validates_config() {

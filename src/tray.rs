@@ -22,6 +22,7 @@ pub const CONFIG: usize = 3;
 pub const APPS: usize = 4;
 pub const CALENDAR_DISCONNECT: usize = 5;
 pub const RESET_POSITION: usize = 6;
+pub const AUTO_EXPAND_MEDIA: usize = 7;
 pub const SHOW_EXISTING: u32 = WM_APP + 2;
 
 fn wide(s: &str) -> Vec<u16> {
@@ -163,7 +164,7 @@ impl Drop for Tray {
         }
     }
 }
-pub fn menu(hwnd: HWND, visible: bool) {
+pub fn menu(hwnd: HWND, visible: bool, auto_expand_media: bool) {
     unsafe {
         let hmenu = CreatePopupMenu();
         if hmenu.is_null() {
@@ -185,6 +186,17 @@ pub fn menu(hwnd: HWND, visible: bool) {
             MF_STRING,
             RESET_POSITION,
             wide("Reset position").as_ptr(),
+        );
+        AppendMenuW(
+            hmenu,
+            MF_STRING
+                | if auto_expand_media {
+                    MF_CHECKED
+                } else {
+                    MF_UNCHECKED
+                },
+            AUTO_EXPAND_MEDIA,
+            wide("Auto-expand new media").as_ptr(),
         );
         AppendMenuW(hmenu, MF_SEPARATOR, 0, null());
         AppendMenuW(

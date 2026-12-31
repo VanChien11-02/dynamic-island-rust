@@ -108,6 +108,7 @@ struct App {
     fullscreen: bool,
     fullscreen_pending: bool,
     media: media::State,
+    new_media: media::NewMedia,
     title_since: Instant,
     battery: power::Battery,
     worker: Option<media::Worker>,
@@ -171,6 +172,7 @@ impl App {
             fullscreen: false,
             fullscreen_pending: false,
             media: media::State::default(),
+            new_media: media::NewMedia::default(),
             title_since: Instant::now(),
             battery: power::Battery::read(),
             worker: None,
@@ -584,24 +586,60 @@ impl App {
     }
     fn media_changed(&mut self, hwnd: HWND) {
         if let Some(next) = self.worker.as_ref().and_then(|w| w.latest()) {
-            let changed = self.media.active
-                && next.active
-                && !self.media.title.is_empty()
-                && next.title != self.media.title;
-            let compact_changed = !self.media.same_compact(&next);
-            if next.title != self.media.title {
-                self.title_since = Instant::now();
-            }
-            self.media = next;
-            if changed {
+            self.apply_media(hwnd, next);
+        }
+    }
+    fn apply_media(&mut self, hwnd: HWND, next: media::State) {
+        // Always observe, even if auto-expand is disabled/hidden, so resuming or
+        // toggling the preference cannot replay a stale notification.
+        let new_playback = self.new_media.observe(&next);
+        let compact_changed = !self.media.same_compact(&next);
+        if next.title != self.media.title {
+            self.title_since = Instant::now();
+        }
+        self.media = next;
+        if new_playback
+            && self.config.auto_expand_media
+            && self.displayed()
+            && !self.hovered
+            && !self.pinned
+            && self.alert.is_none()
+            && self.drag.is_none()
+            && !todo_editor::is_open()
+        {
+            self.popup(hwnd, None, Some(Page::Media));
+        } else {
+            if new_playback && self.page == Page::Media && self.alert.is_none() {
                 self.flash(hwnd);
             }
-            if changed && !self.hovered && !self.pinned && self.alert.is_none() {
-                self.popup(hwnd, None, Some(Page::Media));
-            } else if self.displayed() && (compact_changed || self.value > 0.01) {
+            if self.displayed() && (compact_changed || self.value > 0.01) {
                 let _ = self.redraw(hwnd);
             }
-            self.sync_progress(hwnd);
+        }
+        self.sync_progress(hwnd);
+    }
+    fn toggle_auto_expand_media(&mut self, hwnd: HWND) {
+        let enable = !self.config.auto_expand_media;
+        match config::save_auto_expand_media(&self.config_path, enable) {
+            Ok(()) => {
+                self.config.auto_expand_media = enable;
+                // Dismiss an automatic media popup only; keep alerts and manual
+                // pinned/hovered panels available.
+                if !enable && self.popup && self.alert.is_none() && self.page == Page::Media {
+                    self.popup_end(hwnd);
+                }
+            }
+            Err(e) => {
+                eprintln!("Auto-expand preference: {e}");
+                unsafe {
+                    MessageBoxW(
+                        hwnd,
+                        wide("Could not save auto-expand setting. Check config.ini.").as_ptr(),
+                        wide("Dynamic Island").as_ptr(),
+                        MB_OK | MB_ICONWARNING,
+                    );
+                }
+            }
         }
     }
     fn battery_changed(&mut self, hwnd: HWND) {
@@ -1268,12 +1306,12 @@ fn with_app(f: impl FnOnce(&mut App)) {
         }
     });
 }
-fn is_visible() -> bool {
+fn tray_settings() -> (bool, bool) {
     APP.with(|s| {
         s.try_borrow()
             .ok()
-            .and_then(|a| a.as_ref().map(|a| a.visible))
-            .unwrap_or(true)
+            .and_then(|a| a.as_ref().map(|a| (a.visible, a.config.auto_expand_media)))
+            .unwrap_or((true, true))
     })
 }
 fn wide(s: &str) -> Vec<u16> {
@@ -1393,7 +1431,8 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             0
         }
         WM_RBUTTONUP => {
-            tray::menu(hwnd, is_visible());
+            let (visible, auto_expand) = tray_settings();
+            tray::menu(hwnd, visible, auto_expand);
             0
         }
         WM_TIMER => {
@@ -1540,7 +1579,8 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             0
         }
         tray::MSG_TRAY if lp as u32 == WM_RBUTTONUP || lp as u32 == WM_LBUTTONUP => {
-            tray::menu(hwnd, is_visible());
+            let (visible, auto_expand) = tray_settings();
+            tray::menu(hwnd, visible, auto_expand);
             0
         }
         tray::SHOW_EXISTING => {
@@ -1550,6 +1590,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
         WM_COMMAND => {
             match wp & 0xffff {
                 tray::SHOW_HIDE => with_app(|a| a.visibility(hwnd, !a.visible)),
+                tray::AUTO_EXPAND_MEDIA => with_app(|a| a.toggle_auto_expand_media(hwnd)),
                 tray::APPS => with_app(|a| a.edit_apps()),
                 tray::RESET_POSITION => with_app(|a| a.reset_position(hwnd)),
                 tray::CALENDAR_DISCONNECT => with_app(|a| {
@@ -1950,6 +1991,97 @@ fn check_clicks(hwnd: HWND, duration: u64) -> io::Result<()> {
     println!(
         "Live activity timers: idle clock, 8 FPS playback, 16ms overflow marquee, focus override, idle restored."
     );
+    let popup_config = std::env::temp_dir().join(format!(
+        "dynamic-island-media-popup-{}.ini",
+        std::process::id()
+    ));
+    {
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&popup_config)?;
+        std::io::Write::write_all(
+            &mut file,
+            b"# synthetic test\nfocus_minutes=25\nauto_expand_media=true\n",
+        )?;
+    }
+    let sample = |title: &str, playing| media::State {
+        active: true,
+        available: true,
+        source: "synthetic browser".into(),
+        title: title.into(),
+        playing,
+        ..Default::default()
+    };
+    let media_popup_ok = APP.with(|s| {
+        let mut state = s.borrow_mut();
+        let a = state.as_mut().unwrap();
+        let original_path = std::mem::replace(&mut a.config_path, popup_config.clone());
+        let original_config = a.config;
+        a.config.auto_expand_media = true;
+        a.new_media = media::NewMedia::default();
+        a.visibility(hwnd, true);
+        a.page = Page::Today;
+        a.apply_media(hwnd, sample("Preview one", false));
+        let paused_first = !a.popup;
+        a.apply_media(hwnd, sample("Preview one", true));
+        let first = a.popup && a.page == Page::Media && a.restore_page == Some(Page::Today);
+        a.popup_end(hwnd);
+        a.apply_media(hwnd, sample("Preview one", false));
+        a.apply_media(hwnd, media::State::default());
+        a.apply_media(hwnd, sample("Preview one", true));
+        let resumed = !a.popup;
+        a.apply_media(hwnd, sample("Preview two", false));
+        let waiting = !a.popup;
+        a.apply_media(hwnd, sample("Preview two", true));
+        let next = a.popup;
+        a.toggle_auto_expand_media(hwnd);
+        let disabled = !a.popup
+            && !a.config.auto_expand_media
+            && std::fs::read_to_string(&popup_config).is_ok_and(|s| {
+                s.contains("auto_expand_media=false") && s.contains("focus_minutes=25")
+            });
+        a.apply_media(hwnd, sample("Preview three", true));
+        let suppressed = !a.popup;
+        a.toggle_auto_expand_media(hwnd);
+        a.apply_media(hwnd, sample("Preview three", true));
+        let no_replay = !a.popup
+            && a.config.auto_expand_media
+            && std::fs::read_to_string(&popup_config)
+                .is_ok_and(|s| s.contains("auto_expand_media=true"));
+        a.apply_media(hwnd, sample("Preview four", true));
+        let reenabled = a.popup;
+        a.popup_end(hwnd);
+        a.visibility(hwnd, false);
+        a.apply_media(hwnd, sample("Preview five", true));
+        let hidden = !a.popup;
+        a.visibility(hwnd, true);
+        a.apply_media(hwnd, sample("Preview five", true));
+        let hidden_no_replay = !a.popup;
+        a.config_path = original_path;
+        a.config = original_config;
+        a.media = media::State::default();
+        a.new_media = media::NewMedia::default();
+        a.visibility(hwnd, true);
+        paused_first
+            && first
+            && resumed
+            && waiting
+            && next
+            && disabled
+            && suppressed
+            && no_replay
+            && reenabled
+            && hidden
+            && hidden_no_replay
+    });
+    std::fs::remove_file(&popup_config)?;
+    if !media_popup_ok {
+        return Err(io::Error::other(
+            "Native media auto-expand or preference persistence failed",
+        ));
+    }
+    println!("Native media auto-expand: first/new playback, no pause/resume replay, saved tray preference, hidden state preserved.");
     unsafe {
         let mut d: DEV_BROADCAST_DEVICEINTERFACE_W = zeroed();
         d.dbcc_size = size_of::<DEV_BROADCAST_DEVICEINTERFACE_W>() as u32;

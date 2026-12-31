@@ -36,6 +36,7 @@ pub struct Art {
 pub struct State {
     pub available: bool,
     pub active: bool,
+    pub source: String,
     pub title: String,
     pub artist: String,
     pub playing: bool,
@@ -55,6 +56,7 @@ impl Default for State {
         Self {
             available: false,
             active: false,
+            source: String::new(),
             title: String::new(),
             artist: String::new(),
             playing: false,
@@ -98,6 +100,72 @@ impl State {
                 Control::Toggle => self.can_toggle,
                 Control::Next => self.can_next,
             }
+    }
+}
+// Remember the last actually played item, not merely the previous playback state.
+// Some browsers briefly drop their media session on pause, so keep this identity
+// even through a missing session. Only Windows-provided titles/sources are used.
+#[derive(Default)]
+pub struct NewMedia {
+    last: Option<(String, String)>,
+}
+impl NewMedia {
+    pub fn observe(&mut self, state: &State) -> bool {
+        let title = state.title.trim();
+        let source = state.source.trim();
+        if !state.active || !state.playing || title.is_empty() {
+            return false;
+        }
+        if let Some((previous_source, previous_title)) = self.last.as_mut() {
+            if previous_title == title
+                && (source.is_empty() || previous_source.is_empty() || previous_source == source)
+            {
+                if previous_source.is_empty() && !source.is_empty() {
+                    *previous_source = source.into();
+                }
+                return false;
+            }
+        }
+        self.last = Some((source.into(), title.into()));
+        true
+    }
+}
+#[cfg(test)]
+mod new_media_tests {
+    use super::*;
+    fn item(title: &str, source: &str, playing: bool) -> State {
+        State {
+            active: true,
+            title: title.into(),
+            source: source.into(),
+            playing,
+            ..State::default()
+        }
+    }
+    #[test]
+    fn initial_and_new_playback_expand_once_not_pause_resume() {
+        let mut track = NewMedia::default();
+        assert!(!track.observe(&item("First", "browser", false)));
+        assert!(track.observe(&item("First", "browser", true)));
+        assert!(!track.observe(&item("First", "browser", true)));
+        assert!(!track.observe(&item("First", "browser", false)));
+        assert!(!track.observe(&State::default())); // session can disappear during pause
+        assert!(!track.observe(&item("First", "browser", true)));
+        assert!(!track.observe(&item("Second", "browser", false)));
+        assert!(track.observe(&item("Second", "browser", true)));
+        assert!(!track.observe(&item("Second", "browser", true)));
+        assert!(track.observe(&item("Third", "browser", true)));
+    }
+    #[test]
+    fn delayed_metadata_and_source_do_not_trigger_duplicates() {
+        let mut track = NewMedia::default();
+        assert!(!track.observe(&item("", "browser", true)));
+        assert!(track.observe(&item("Video", "", true)));
+        assert!(!track.observe(&item("Video", "browser", true)));
+        assert!(!track.observe(&item("Video", "", true)));
+        assert!(track.observe(&item("Video", "other-app", true)));
+        assert!(!track.observe(&item("Video", "other-app", false)));
+        assert!(!track.observe(&item("Video", "other-app", true)));
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -337,6 +405,10 @@ fn worker_loop(
                 };
                 if let Ok(session) = manager.GetCurrentSession() {
                     state.active = true;
+                    state.source = session
+                        .SourceAppUserModelId()
+                        .map(|x| x.to_string_lossy())
+                        .unwrap_or_default();
                     metadata(&session, &mut state);
                     playback(&session, &mut state);
                     watch = Some(SessionWatch::new(session, tx));
