@@ -20,7 +20,9 @@ A Dynamic Island-inspired overlay built from scratch in Rust and Win32. It stays
 
 ## Demo
 
-<!-- DEMO_MEDIA -->
+![18-second Dynamic Island demo](images/demo.gif)
+
+[Watch or download the MP4 demo](images/demo.mp4).
 
 The demo uses illustrative media, tasks, calendar entries and system statistics; no personal desktop data is included.
 
