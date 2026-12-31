@@ -242,7 +242,7 @@ impl Renderer {
             native_text: crate::typography::TextCache::default(),
         })
     }
-    pub fn title_overflows(&self, title: &str, scale: f32, compact: bool) -> bool {
+    pub fn title_overflows(&self, title: &str, scale: f32) -> bool {
         let title = if title.is_empty() {
             "Now playing"
         } else {
@@ -483,7 +483,7 @@ impl Renderer {
                     a(108.),
                     [244, 246, 251],
                     compact,
-                    Some(ui.title_age),
+                    None,
                     s,
                 );
                 if let Some(v) = media.progress() {

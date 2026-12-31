@@ -84,7 +84,7 @@ pub fn run(mode: &str, seconds: &str) -> io::Result<()> {
     } else {
         media::State::default()
     };
-    if active && !renderer.title_overflows(&media.title, scale, false) {
+    if active && !renderer.title_overflows(&media.title, scale) {
         return Err(io::Error::other("benchmark title must overflow"));
     }
     let store = todo::Store {

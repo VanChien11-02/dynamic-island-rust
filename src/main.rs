@@ -380,19 +380,10 @@ impl App {
             return 0;
         }
         if self.value <= 0.01 && self.media.playing && !self.timer.running() {
-            if self
-                .renderer
-                .title_overflows(&self.media.title, self.scale, true)
-            {
-                16
-            } else {
-                125
-            }
+            // Compact title is static. Refresh only the decorative EQ and progress at 8 Hz.
+            125
         } else if self.value >= 0.98 && self.page == Page::Media && self.media.active {
-            if self
-                .renderer
-                .title_overflows(&self.media.title, self.scale, false)
-            {
+            if self.renderer.title_overflows(&self.media.title, self.scale) {
                 16
             } else if self.media.playing && self.media.duration > 0. {
                 1000
@@ -1976,7 +1967,18 @@ fn check_clicks(hwnd: HWND, duration: u64) -> io::Result<()> {
         let playing = a.progress_period == 125 && !a.wants_clock();
         a.media.title = "Long title to verify smooth marquee ".repeat(8);
         a.sync_progress(hwnd);
-        let marquee = a.progress_period == 16;
+        let compact_static = a.progress_period == 125;
+        a.value = 1.;
+        a.page = Page::Media;
+        a.sync_progress(hwnd);
+        let expanded_marquee = a.progress_period == 16;
+        a.page = Page::Tools;
+        a.sync_progress(hwnd);
+        let other_tab = a.progress_period == 0;
+        a.page = Page::Media;
+        a.value = 0.;
+        a.sync_progress(hwnd);
+        let collapsed_again = a.progress_period == 125;
         a.timer.toggle(Instant::now());
         a.sync_progress(hwnd);
         let focus = a.progress_period == 0 && !a.wants_clock();
@@ -1984,13 +1986,19 @@ fn check_clicks(hwnd: HWND, duration: u64) -> io::Result<()> {
         a.media = media::State::default();
         a.sync_progress(hwnd);
         let idle_again = a.progress_period == 0 && a.wants_clock();
-        idle && playing && marquee && focus && idle_again
+        idle && playing
+            && compact_static
+            && expanded_marquee
+            && other_tab
+            && collapsed_again
+            && focus
+            && idle_again
     });
     if !live_ok {
         return Err(io::Error::other("Live activity timer test failed"));
     }
     println!(
-        "Live activity timers: idle clock, 8 FPS playback, 16ms overflow marquee, focus override, idle restored."
+        "Live activity timers: compact long title stays at 8 FPS, expanded Media overflow at 16 ms, other tabs stop marquee, focus override and idle restored."
     );
     let popup_config = std::env::temp_dir().join(format!(
         "dynamic-island-media-popup-{}.ini",
