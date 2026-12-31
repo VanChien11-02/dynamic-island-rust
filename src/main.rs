@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #![deny(unreachable_patterns)]
+mod benchmark;
 mod calendar;
 mod config;
 mod devices;
@@ -1995,6 +1996,13 @@ fn check_clicks(hwnd: HWND, duration: u64) -> io::Result<()> {
     Ok(())
 }
 fn run() -> io::Result<()> {
+    let mut benchmark_args = std::env::args().skip(1);
+    if benchmark_args.next().as_deref() == Some("--benchmark") {
+        return benchmark::run(
+            benchmark_args.next().as_deref().unwrap_or(""),
+            benchmark_args.next().as_deref().unwrap_or("30"),
+        );
+    }
     if std::env::args().any(|a| a == "--check-calendar") {
         calendar::probe();
         return Ok(());
@@ -2311,7 +2319,9 @@ fn run() -> io::Result<()> {
 fn main() {
     if let Err(e) = run() {
         eprintln!("Dynamic Island: {e}");
-        if !std::env::args().any(|a| a == "--check" || a == "--preview" || a == "--check-media") {
+        if !std::env::args().any(|a| {
+            a == "--check" || a == "--preview" || a == "--check-media" || a == "--benchmark"
+        }) {
             let msg = wide(&format!("Dynamic Island: {e}"));
             let title = wide("Dynamic Island");
             unsafe {
