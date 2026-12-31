@@ -2,6 +2,8 @@
 
 # Dynamic Island Rust
 
+**English** · [Tiếng Việt](README.vi.md)
+
 **A lightweight, native desktop companion for Windows 10.**
 
 Media controls · Pomodoro · System monitor · Quick launcher · Daily agenda
@@ -49,6 +51,8 @@ Compact live activities show media, focus or the clock. Icon-only tabs use a sho
 | **Quick launcher** | **Add task** |
 | ![App launcher](images/preview-apps.png) | ![New task form](images/preview-task-form.png) |
 
+[All-day task form preview](images/preview-task-form-all-day.png).
+
 ## Quick start
 
 1. Download **dynamic-island.exe** from the [latest release](https://github.com/VanChien11-02/dynamic-island-rust/releases/latest).
@@ -90,6 +94,20 @@ The native smoke check uses isolated test tasks and configuration; the preview c
 - **Local state:** task storage, configuration, launcher and the saved position live under `%LOCALAPPDATA%\DynamicIsland` and are not tracked by Git.
 
 Read the [detailed development and usage guide (Vietnamese)](docs/DEVELOPMENT.md) for configuration, shortcuts, limitations and test procedures. See [CHANGELOG](docs/CHANGELOG.md) for release notes.
+
+## Performance
+
+Measured with **v0.7.1 (release)** on Windows 10 Pro (build 19045), Intel Core i5-6300U (2 cores / 4 logical processors), and 16 GiB RAM.
+
+| Scenario | Sample | RAM working set (avg.) | Private bytes (avg.) | CPU (avg.) |
+| --- | ---: | ---: | ---: | ---: |
+| Full application, observed normal use | 20.37 s | 39.27 MiB | 23.55 MiB | 0.134% |
+| Synthetic compact idle | 15.23 s | 29.13 MiB | 22.46 MiB | 0.000% |
+| Synthetic expanded media, long-title marquee | 15.20 s | 29.66 MiB | 22.93 MiB | 9.457% |
+
+CPU is normalized across all four logical processors. Idle/active synthetic tests use the same renderer and timer path in a hidden window, without live integrations or visible compositor work. The full-app sample is observational, not a controlled idle test. Continuous full-frame redraws at a requested 16 ms interval are materially more expensive than idle; 0.000% means no measurable CPU-time increase over that sample.
+
+Reproduce the measurements with [the performance script](scripts/measure-performance.ps1); see [methodology and detailed results](docs/PERFORMANCE.md). Values vary by machine, DPI and workload.
 
 ## Privacy and limitations
 
