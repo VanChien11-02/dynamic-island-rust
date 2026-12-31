@@ -1,4 +1,4 @@
-# Dynamic Island v0.6.7 — Windows 10
+# Dynamic Island — Windows 10 | Hướng dẫn phát triển và sử dụng
 
 Overlay Rust native, độc lập với SplitPair. Mở EXE hoặc shortcut **Dynamic Island** nếu đã tạo. Không WebView2/Electron, không cần mạng. Tùy chọn tự chạy khi đăng nhập bằng shortcut Startup của Windows.
 
@@ -23,7 +23,7 @@ Thanh tab chỉ dùng icon: nốt nhạc (Media), đồng hồ bấm giờ (Pomo
 - Tên bài/video, nghệ sĩ, ảnh bìa crop chính giữa 1:1, giải mã tối đa 256×256 px (không upscale nguồn), nội suy chất lượng cao, icon Prev / Play–Pause / Next.
 - Click hoặc kéo thanh tiến trình để tua khi Windows media session hỗ trợ. Nếu không hỗ trợ, chỉ hiển thị tiến trình.
 - Màu accent tự lấy từ ảnh bìa; ảnh xám/không có ảnh dùng màu cấu hình.
-- Popup khi đổi bài.
+- Tự mở rộng khi bắt đầu phát hoặc chuyển sang media có tiêu đề mới; tự thu lại sau khoảng 3,2 giây. Pause/Play hoặc tua cùng nội dung không mở lại. Tray → **Auto-expand new media** bật/tắt ngay và lưu `auto_expand_media=true/false` trong config.ini. Phụ thuộc tiêu đề và ứng dụng nguồn do Windows media session công bố.
 
 **Pomodoro**
 - Pomodoro có panel riêng với countdown lớn và điều khiển thời lượng độc lập. Âm lượng chuyển sang Media → biểu tượng loa ở góc phải, có slider, mute/unmute và HUD khi Windows đổi master volume.
@@ -41,7 +41,7 @@ Thanh tab chỉ dùng icon: nốt nhạc (Media), đồng hồ bấm giờ (Pomo
 - Chỉ chạy khi bạn click; không tự mở ứng dụng.
 
 **Today (v0.6)**
-- Nút + Add mở form native nền sáng thống nhất với date/time picker: tên công việc, ngày, giờ nhắc và checkbox All day; nút Today/Tomorrow chọn ngày nhanh. Khi tick All day, ô giờ bị khóa và không có nhắc theo giờ. Ngày mặc định theo ngày đang xem trong agenda. Enter lưu, Esc đóng. Click tên để sửa; click ô vuông để đánh dấu xong/chưa xong. Việc đã hoàn thành có nút thùng rác xóa trực tiếp, Undo xuất hiện 10 giây. Mũi tên sang trang xem 3 việc tiếp theo.
+- Nút + Add mở form native bo góc, nền tối đồng nhất với Island: ô tên công việc, lịch tháng chọn ngày, nút Today/Tomorrow và bộ chọn All day/Set time. Nhập giờ HH:mm trực tiếp, dùng −/+ 15 phút hoặc các mốc 09:00/12:00/18:00. All day không có nhắc theo giờ. Ngày mặc định theo ngày đang xem trong agenda. Enter lưu, Esc đóng. Click tên để sửa; click ô vuông để đánh dấu xong/chưa xong. Việc đã hoàn thành có nút thùng rác xóa trực tiếp, Undo xuất hiện 10 giây. Mũi tên sang trang xem 3 việc tiếp theo.
 - Việc chưa làm hôm nay hoặc quá hạn được đếm trong tab Today và badge compact khi rảnh. Lịch ngày mai cũng có thể thêm và quản lý. Tự lưu file cục bộ `%LOCALAPPDATA%\DynamicIsland\todo.tsv`.
 - Nhắc việc một lần trong ngày khi Island chạy và có việc cần làm; báo việc có giờ khi tới hạn, kể cả sau khi máy ngủ (lần kiểm tra kế tiếp). Bấm popup để mở Today. Không bật lại Island nếu Hide/fullscreen và không nhắc khi chương trình đã thoát.
 - Nút Calendar thử đọc kho lịch Windows qua AppointmentManager AllCalendarsReadOnly, không sửa/xóa lịch và không đọc nội dung mô tả, người tham dự hay vị trí. Windows có thể chặn quyền/phiên đăng nhập; trạng thái unavailable là chưa đọc được, không phải không có lịch. Refresh để thử lại. Nếu thành công, chỉ đọc sự kiện hôm nay, làm mới mỗi 15 phút và khi qua ngày; marker calendar.enabled bật đọc lại khi mở Island. Tray → Disconnect Windows Calendar ngừng tự kết nối; mở Today → Sync để kết nối lại. Today là agenda ngày gộp task và sự kiện lịch theo giờ; mũi tên đổi ngày, Today quay về hôm nay, Sync tải lại ngày đang xem, cuộn chuột hoặc mũi tên dưới để xem các dòng tiếp theo. Khi đọc được lịch, Island báo tổng số sự kiện một lần mỗi ngày và báo khi sự kiện bắt đầu.

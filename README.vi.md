@@ -22,7 +22,7 @@ Dynamic Island Rust là một tiện ích nổi lấy cảm hứng từ Dynamic 
 
 ## Demo
 
-![Video demo Dynamic Island trong 18 giây](images/demo.gif)
+![Video launch Dynamic Island trong 20 giây](images/demo.gif)
 
 [Xem hoặc tải video MP4](images/demo.mp4).
 
@@ -39,7 +39,7 @@ Video sử dụng media, công việc, sự kiện lịch và số liệu hệ t
 | **Lịch hôm nay** | Xem lịch theo ngày, quản lý công việc cục bộ, đặt ngày và giờ nhắc tùy chọn, xóa trực tiếp công việc đã hoàn thành hoặc hoàn tác, tích hợp Windows Calendar ở chế độ chỉ đọc khi hệ thống hỗ trợ. |
 | **Trải nghiệm desktop** | Kéo thả để đổi vị trí, đặt lại vị trí, ghim giao diện mở rộng, tự ẩn khi ở chế độ toàn màn hình và dùng khay hệ thống để hiện/ẩn hoặc thoát. |
 
-Ở chế độ thu gọn, tiện ích hiển thị media, bộ đếm Pomodoro hoặc đồng hồ. Các tab dạng biểu tượng có hiệu ứng trượt và mờ ngắn khi chuyển đổi; nút điều khiển được bảo vệ cho đến khi hiệu ứng kết thúc. Các thay đổi về nguồn điện, USB, âm lượng và thiết bị âm thanh đầu ra mặc định có thể kích hoạt thông báo tạm thời.
+Ở chế độ thu gọn, tiện ích hiển thị media, bộ đếm Pomodoro hoặc đồng hồ. Khi bắt đầu phát hoặc chuyển sang nội dung media mới, Island tự mở rộng trong chốc lát; tạm dừng rồi phát tiếp cùng nội dung không làm mở rộng. Bật/tắt **Auto-expand new media** trong khay hệ thống; tùy chọn được lưu. Các tab dạng biểu tượng có hiệu ứng trượt và mờ ngắn khi chuyển đổi; nút điều khiển được bảo vệ cho đến khi hiệu ứng kết thúc. Các thay đổi về nguồn điện, USB, âm lượng và thiết bị âm thanh đầu ra mặc định có thể kích hoạt thông báo tạm thời.
 
 ## Ảnh giao diện
 

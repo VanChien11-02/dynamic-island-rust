@@ -22,7 +22,7 @@ A Dynamic Island-inspired overlay built from scratch in Rust and Win32. It stays
 
 ## Demo
 
-![18-second Dynamic Island demo](images/demo.gif)
+![20-second Dynamic Island launch video](images/demo.gif)
 
 [Watch or download the MP4 demo](images/demo.mp4).
 
@@ -39,7 +39,7 @@ The demo uses illustrative media, tasks, calendar entries and system statistics;
 | **Today** | Daily agenda, local tasks, dates and optional reminders, direct delete/Undo for completed tasks, read-only Windows Calendar integration where available. |
 | **Desktop experience** | Drag the overlay, reset its position, pin it open, hide it in fullscreen and use the system tray to show/hide or exit. |
 
-Compact live activities show media, focus or the clock. Icon-only tabs use a short slide/fade transition; controls are guarded until the animation settles. Power, USB, volume and default audio-output changes can trigger transient notifications.
+Compact live activities show media, focus or the clock. First playback and a new media title automatically expand the panel briefly; pausing and resuming the same content does not. The tray checkbox **Auto-expand new media** enables/disables this behavior and saves the preference. Icon-only tabs use a short slide/fade transition; controls are guarded until the animation settles. Power, USB, volume and default audio-output changes can trigger transient notifications.
 
 ## Screenshots
 
