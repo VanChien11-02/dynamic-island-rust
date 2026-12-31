@@ -24,6 +24,8 @@ pub enum Alert {
     Volume,
     UsbIn,
     UsbOut,
+    BluetoothIn,
+    BluetoothOut,
     AudioChanged,
     Todo,
 }

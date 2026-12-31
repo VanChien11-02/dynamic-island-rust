@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #![deny(unreachable_patterns)]
 mod benchmark;
+mod bluetooth;
 mod calendar;
 mod config;
 mod devices;
@@ -113,6 +114,8 @@ struct App {
     battery: power::Battery,
     worker: Option<media::Worker>,
     alert: Option<power::Alert>,
+    bluetooth: Option<bluetooth::Watch>,
+    bluetooth_name: String,
     popup: bool,
     page: Page,
     restore_page: Option<Page>,
@@ -177,6 +180,8 @@ impl App {
             battery: power::Battery::read(),
             worker: None,
             alert: None,
+            bluetooth: None,
+            bluetooth_name: String::new(),
             popup: false,
             page: Page::Media,
             restore_page: None,
@@ -334,6 +339,7 @@ impl App {
             todo_undo: self.undo_task.is_some(),
             battery: self.battery,
             alert: self.alert,
+            bluetooth_name: &self.bluetooth_name,
             volume: self.volume,
             timer: &self.timer,
             page: self.page,
@@ -564,6 +570,21 @@ impl App {
         }
         self.animate(hwnd, 1.);
         self.sync_progress(hwnd);
+    }
+    fn bluetooth_popup(&mut self, hwnd: HWND, event: bluetooth::Event) {
+        let alert = if event.connected {
+            power::Alert::BluetoothIn
+        } else {
+            power::Alert::BluetoothOut
+        };
+        if self.alert == Some(alert) && self.bluetooth_name == event.name {
+            return;
+        }
+        if !self.displayed() || self.drag.is_some() || todo_editor::is_open() {
+            return;
+        }
+        self.bluetooth_name = event.name;
+        self.popup(hwnd, Some(alert), None);
     }
     fn popup_end(&mut self, hwnd: HWND) {
         unsafe {
@@ -1540,11 +1561,25 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             });
             0
         }
+        bluetooth::UPDATE => {
+            with_app(|a| {
+                if let Some(event) = a.bluetooth.as_ref().and_then(|w| w.latest()) {
+                    a.bluetooth_popup(hwnd, event);
+                }
+            });
+            0
+        }
         devices::AUDIO_CHANGED => {
             with_app(|a| {
                 a.audio = volume::Audio::open(hwnd).ok();
                 a.volume = a.audio.as_ref().map(|v| v.read()).unwrap_or_default();
-                if a.displayed() {
+                // Keep the Bluetooth card visible if headphone connection also changed audio.
+                if a.displayed()
+                    && !matches!(
+                        a.alert,
+                        Some(power::Alert::BluetoothIn | power::Alert::BluetoothOut)
+                    )
+                {
                     a.popup(hwnd, Some(power::Alert::AudioChanged), None);
                 }
             });
@@ -2103,6 +2138,32 @@ fn check_clicks(hwnd: HWND, duration: u64) -> io::Result<()> {
         return Err(io::Error::other("Synthetic USB popup failed"));
     }
     println!("Synthetic USB event dispatched to popup.");
+    let bluetooth_ok = APP.with(|s| {
+        let mut state = s.borrow_mut();
+        let a = state.as_mut().unwrap();
+        a.bluetooth_popup(
+            hwnd,
+            bluetooth::Event {
+                connected: true,
+                name: "Demo headphones".into(),
+            },
+        );
+        let connected = a.alert == Some(power::Alert::BluetoothIn)
+            && a.popup
+            && a.bluetooth_name == "Demo headphones";
+        a.bluetooth_popup(
+            hwnd,
+            bluetooth::Event {
+                connected: false,
+                name: "Demo headphones".into(),
+            },
+        );
+        connected && a.alert == Some(power::Alert::BluetoothOut) && a.popup
+    });
+    if !bluetooth_ok {
+        return Err(io::Error::other("Synthetic Bluetooth popup failed"));
+    }
+    println!("Synthetic Bluetooth connect and disconnect cards passed.");
     let visibility_ok = APP.with(|s| {
         let mut state = s.borrow_mut();
         let a = state.as_mut().unwrap();
@@ -2367,6 +2428,9 @@ fn run() -> io::Result<()> {
     }
     let power_watch = power::Watch::start(hwnd);
     let device_watch = devices::Watch::start(hwnd);
+    app.bluetooth = bluetooth::Watch::start(hwnd)
+        .map_err(|e| eprintln!("Bluetooth watch: {e}"))
+        .ok();
     let fullscreen_watch = fullscreen::Watch::start(hwnd);
     app.audio = volume::Audio::open(hwnd).ok();
     app.refresh_audio();
@@ -2405,6 +2469,13 @@ fn run() -> io::Result<()> {
             device_watch.usb_ok(),
             device_watch.audio_ok()
         );
+        with_app(|a| {
+            println!(
+                "Bluetooth watch started: {}; initial enumeration complete: {}",
+                a.bluetooth.is_some(),
+                a.bluetooth.as_ref().is_some_and(|w| w.ready())
+            )
+        });
         println!(
             "Battery watch: {}; fullscreen hooks: {}; Core Audio endpoint: {}",
             power_watch.count(),

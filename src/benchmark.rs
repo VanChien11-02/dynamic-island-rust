@@ -116,6 +116,7 @@ pub fn run(mode: &str, seconds: &str) -> io::Result<()> {
                 charging: true,
             },
             alert: None,
+            bluetooth_name: "",
             volume: volume::State {
                 available: active,
                 percent: 58,

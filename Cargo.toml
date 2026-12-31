@@ -30,7 +30,7 @@ windows-sys = { version = "0.59", features = [
 tiny-skia = "0.11"
 fontdue = "0.9"
 windows-core = "0.58"
-windows = { version = "0.58", features = ["Foundation", "Foundation_Collections", "ApplicationModel_Appointments", "Media_Control", "Storage_Streams", "Graphics_Imaging", "Win32_System_WinRT", "Win32_Foundation", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_UI_Shell_PropertiesSystem", "implement"] }
+windows = { version = "0.58", features = ["Foundation", "Foundation_Collections", "Devices_Bluetooth", "Devices_Enumeration", "ApplicationModel_Appointments", "Media_Control", "Storage_Streams", "Graphics_Imaging", "Win32_System_WinRT", "Win32_Foundation", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_UI_Shell_PropertiesSystem", "implement"] }
 
 [profile.release]
 lto = true

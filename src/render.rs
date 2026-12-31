@@ -650,6 +650,22 @@ impl Renderer {
                 ),
                 Alert::UsbIn => ("USB connected", "Windows detected a USB device"),
                 Alert::UsbOut => ("USB disconnected", "Device removed"),
+                Alert::BluetoothIn => (
+                    "Bluetooth connected",
+                    if ui.bluetooth_name.is_empty() {
+                        "Wireless device connected"
+                    } else {
+                        ui.bluetooth_name
+                    },
+                ),
+                Alert::BluetoothOut => (
+                    "Bluetooth disconnected",
+                    if ui.bluetooth_name.is_empty() {
+                        "Wireless device disconnected"
+                    } else {
+                        ui.bluetooth_name
+                    },
+                ),
                 Alert::AudioChanged => ("Audio output changed", "Default playback device updated"),
                 Alert::Todo => ("Today", "Task reminder"),
             };
@@ -665,6 +681,42 @@ impl Renderer {
             match alert {
                 Alert::Volume | Alert::AudioChanged => {
                     speaker_icon(&mut p, a(43.), a(43.), s * 1.6, ui.volume.mute, ac(alpha))
+                }
+                Alert::BluetoothIn | Alert::BluetoothOut => {
+                    round(
+                        &mut p,
+                        a(17.),
+                        a(17.),
+                        a(52.),
+                        a(52.),
+                        a(15.),
+                        color(20, 42, 78, alpha),
+                    );
+                    let mut path = PathBuilder::new();
+                    path.move_to(0., -13.);
+                    path.line_to(9., -5.);
+                    path.line_to(-9., 9.);
+                    path.move_to(-9., -9.);
+                    path.line_to(9., 5.);
+                    path.line_to(0., 13.);
+                    path.line_to(0., -13.);
+                    if let Some(path) = path.finish() {
+                        let mut paint = Paint::default();
+                        paint.set_color(color(100, 169, 255, alpha));
+                        paint.anti_alias = true;
+                        p.stroke_path(
+                            &path,
+                            &paint,
+                            &tiny_skia::Stroke {
+                                width: 2.6,
+                                line_cap: tiny_skia::LineCap::Round,
+                                line_join: tiny_skia::LineJoin::Round,
+                                ..Default::default()
+                            },
+                            Transform::from_row(s, 0., 0., s, a(43.), a(43.)),
+                            None,
+                        );
+                    }
                 }
                 Alert::UsbIn | Alert::UsbOut => {
                     round(&mut p, a(31.), a(33.), a(24.), a(24.), a(6.), ac(alpha));
@@ -727,8 +779,13 @@ impl Renderer {
                 Alert::Plugged | Alert::Unplugged | Alert::Low => battery.percent,
                 _ => None,
             };
-            if h > a(120.) && matches!(alert, Alert::UsbIn | Alert::UsbOut) {
-                let label = if alert == Alert::UsbIn {
+            if h > a(120.)
+                && matches!(
+                    alert,
+                    Alert::UsbIn | Alert::UsbOut | Alert::BluetoothIn | Alert::BluetoothOut
+                )
+            {
+                let label = if matches!(alert, Alert::UsbIn | Alert::BluetoothIn) {
                     "CONNECTED"
                 } else {
                     "DISCONNECTED"
@@ -742,7 +799,12 @@ impl Renderer {
                     a(14.),
                     color(26, 32, 43, alpha),
                 );
-                circle(&mut p, a(36.), a(112.), a(4.), ac(alpha));
+                let status = match alert {
+                    Alert::BluetoothIn => color(100, 169, 255, alpha),
+                    Alert::BluetoothOut => color(146, 155, 169, alpha),
+                    _ => ac(alpha),
+                };
+                circle(&mut p, a(36.), a(112.), a(4.), status);
                 self.text(
                     &mut p,
                     label,
@@ -2126,6 +2188,7 @@ pub struct View<'a> {
     pub todo_undo: bool,
     pub battery: crate::power::Battery,
     pub alert: Option<crate::power::Alert>,
+    pub bluetooth_name: &'a str,
     pub volume: crate::volume::State,
     pub timer: &'a crate::focus::Timer,
     pub page: crate::layout::Page,
