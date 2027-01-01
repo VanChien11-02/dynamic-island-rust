@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — contextual Bluetooth, album theme and Pomodoro dial
+## v0.7.3 — contextual Bluetooth, album theme and Pomodoro dial
 
 - Added event-driven Bluetooth Classic/BLE connection and disconnection cards showing the device name when available; initial enumeration does not show alerts.
 - Removed the app launcher and tray launcher editor; rebalanced the four remaining tabs. Existing local launcher configuration is untouched.

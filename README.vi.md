@@ -26,7 +26,7 @@ Dynamic Island Rust là một tiện ích nổi lấy cảm hứng từ Dynamic 
 
 [Xem hoặc tải video MP4](images/demo.mp4).
 
-Video launch minh họa bản phát hành v0.7.2. Ảnh giao diện bên dưới phản ánh nhánh phát triển hiện tại với gradient theo ảnh bìa, Pomodoro dạng mặt đồng hồ, bốn tab chính và tab Bluetooth theo ngữ cảnh; biên dịch từ mã nguồn để thử các thay đổi chưa phát hành. Video sử dụng media, công việc, sự kiện lịch và số liệu hệ thống minh họa; không chứa dữ liệu desktop cá nhân.
+Video launch minh họa bản v0.7.2 trước đó. Ảnh giao diện bên dưới phản ánh v0.7.3 với gradient theo ảnh bìa, Pomodoro dạng mặt đồng hồ, bốn tab chính và tab Bluetooth theo ngữ cảnh. Video sử dụng media, công việc, sự kiện lịch và số liệu hệ thống minh họa; không chứa dữ liệu desktop cá nhân.
 
 ## Tính năng
 
@@ -115,7 +115,7 @@ Bài kiểm tra native sử dụng dữ liệu công việc và cấu hình ki�
 
 ## Hiệu năng
 
-Nhánh phát triển hiện tại dùng timer 125 ms khi phát media thu gọn, kể cả tiêu đề dài; chỉ cuộn khi mở Media. Đây là thay đổi tần suất vẽ lại, chưa phải số đo CPU/RAM mới.
+Từ v0.7.3, ứng dụng dùng timer 125 ms khi phát media thu gọn, kể cả tiêu đề dài; chỉ cuộn khi mở Media. Đây là thay đổi tần suất vẽ lại, chưa phải số đo CPU/RAM mới.
 
 Đo trên **v0.7.1 (release)**, Windows 10 Pro (build 19045), Intel Core i5-6300U (2 nhân / 4 luồng), RAM 16 GiB.
 

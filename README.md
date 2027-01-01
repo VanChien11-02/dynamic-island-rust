@@ -26,7 +26,7 @@ A Dynamic Island-inspired overlay built from scratch in Rust and Win32. It stays
 
 [Watch or download the MP4 demo](images/demo.mp4).
 
-The launch video shows the v0.7.2 release. The screenshots below show the current development branch, including the adaptive album backdrop, clock-style Pomodoro, four core tabs and contextual Bluetooth tab. Build from source for these unreleased changes. The demo uses illustrative media, tasks, calendar entries and system statistics; no personal desktop data is included.
+The launch video shows the earlier v0.7.2 release. The screenshots below show v0.7.3, including the adaptive album backdrop, clock-style Pomodoro, four core tabs and contextual Bluetooth tab. The demo uses illustrative media, tasks, calendar entries and system statistics; no personal desktop data is included.
 
 ## Features
 
@@ -123,7 +123,7 @@ Measured with **v0.7.1 (release)** on Windows 10 Pro (build 19045), Intel Core i
 | Synthetic compact idle | 15.23 s | 29.13 MiB | 22.46 MiB | 0.000% |
 | Synthetic expanded media, long-title marquee | 15.20 s | 29.66 MiB | 22.93 MiB | 9.457% |
 
-CPU is normalized across all four logical processors. Idle/active synthetic tests use the same renderer and timer path in a hidden window, without live integrations or visible compositor work. The full-app sample is observational, not a controlled idle test. Continuous full-frame redraws at a requested 16 ms interval are materially more expensive than idle. In the current development branch, compact playback requests a 125 ms timer even for long titles; scrolling is limited to expanded Media. This is a timer change, not a new CPU/RAM benchmark; 0.000% means no measurable CPU-time increase over that sample.
+CPU is normalized across all four logical processors. Idle/active synthetic tests use the same renderer and timer path in a hidden window, without live integrations or visible compositor work. The full-app sample is observational, not a controlled idle test. Continuous full-frame redraws at a requested 16 ms interval are materially more expensive than idle. Starting with v0.7.3, compact playback requests a 125 ms timer even for long titles; scrolling is limited to expanded Media. This is a timer change, not a new CPU/RAM benchmark; 0.000% means no measurable CPU-time increase over that sample.
 
 Reproduce the measurements with [the performance script](scripts/measure-performance.ps1); see [methodology and detailed results](docs/PERFORMANCE.md). Values vary by machine, DPI and workload.
 
