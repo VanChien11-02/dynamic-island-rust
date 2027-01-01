@@ -117,6 +117,8 @@ pub fn run(mode: &str, seconds: &str) -> io::Result<()> {
             },
             alert: None,
             bluetooth_name: "",
+            bluetooth_devices: &[],
+            bluetooth_offset: 0,
             volume: volume::State {
                 available: active,
                 percent: 58,

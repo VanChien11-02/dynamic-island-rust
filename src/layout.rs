@@ -9,6 +9,7 @@ pub enum Page {
     Tools,
     System,
     Today,
+    Bluetooth,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Hit {
@@ -30,10 +31,28 @@ pub enum Hit {
     TodoEdit(usize),
     TodoTrash(usize),
     TodoUndo,
+    BluetoothRefresh,
+    BluetoothPage(i32),
     Other,
 }
-pub const NAV_PAGES: [Page; 4] = [Page::Media, Page::Tools, Page::System, Page::Today];
-pub const NAV_WIDTH: f32 = 344. / NAV_PAGES.len() as f32;
+pub const BASE_PAGES: [Page; 4] = [Page::Media, Page::Tools, Page::System, Page::Today];
+const BLUETOOTH_PAGES: [Page; 5] = [
+    Page::Media,
+    Page::Tools,
+    Page::System,
+    Page::Today,
+    Page::Bluetooth,
+];
+pub fn nav_pages(bluetooth: bool) -> &'static [Page] {
+    if bluetooth {
+        &BLUETOOTH_PAGES
+    } else {
+        &BASE_PAGES
+    }
+}
+pub fn nav_width(bluetooth: bool) -> f32 {
+    344. / nav_pages(bluetooth).len() as f32
+}
 pub fn tab_direction(from: Page, to: Page) -> f32 {
     let index = |p| match p {
         Page::Media => 0,
@@ -41,6 +60,7 @@ pub fn tab_direction(from: Page, to: Page) -> f32 {
         Page::Tools => 2,
         Page::System => 3,
         Page::Today => 4,
+        Page::Bluetooth => 5,
     };
     if index(to) >= index(from) {
         1.
@@ -48,15 +68,29 @@ pub fn tab_direction(from: Page, to: Page) -> f32 {
         -1.
     }
 }
-pub fn hit(page: Page, x: f32, y: f32) -> Hit {
+pub fn hit(page: Page, x: f32, y: f32, bluetooth: bool) -> Hit {
     if (146.0..=166.0).contains(&y) && (15.0..359.0).contains(&x) {
         return Hit::Page(
-            NAV_PAGES[((x - 15.) / NAV_WIDTH)
+            nav_pages(bluetooth)[((x - 15.) / nav_width(bluetooth))
                 .floor()
-                .min((NAV_PAGES.len() - 1) as f32) as usize],
+                .min((nav_pages(bluetooth).len() - 1) as f32)
+                as usize],
         );
     }
     match page {
+        Page::Bluetooth if bluetooth && (8.0..32.0).contains(&y) && (288.0..359.0).contains(&x) => {
+            Hit::BluetoothRefresh
+        }
+        Page::Bluetooth
+            if bluetooth && (126.0..145.0).contains(&y) && (296.0..325.0).contains(&x) =>
+        {
+            Hit::BluetoothPage(-1)
+        }
+        Page::Bluetooth
+            if bluetooth && (126.0..145.0).contains(&y) && (328.0..359.0).contains(&x) =>
+        {
+            Hit::BluetoothPage(1)
+        }
         Page::Media if (304.0..360.0).contains(&x) && (101.0..142.0).contains(&y) => {
             Hit::Page(Page::Audio)
         }
@@ -173,6 +207,27 @@ mod tests {
         assert_eq!(tab_direction(Page::Audio, Page::Media), -1.);
     }
     #[test]
+    fn dynamic_navigation() {
+        assert_eq!(nav_pages(false).len(), 4);
+        assert_eq!(nav_pages(true).len(), 5);
+        for (i, page) in nav_pages(true).iter().copied().enumerate() {
+            assert_eq!(
+                hit(
+                    Page::Media,
+                    15. + (i as f32 + 0.5) * nav_width(true),
+                    156.,
+                    true
+                ),
+                Hit::Page(page)
+            );
+        }
+        assert_eq!(hit(Page::Media, 325., 156., false), Hit::Page(Page::Today));
+        assert_eq!(
+            hit(Page::Media, 325., 156., true),
+            Hit::Page(Page::Bluetooth)
+        );
+    }
+    #[test]
     fn geometry_and_tween() {
         assert_eq!(bounds(0., 1.).width, 188);
         assert_eq!(bounds(1., 1.).height, 172);
@@ -181,30 +236,38 @@ mod tests {
     }
     #[test]
     fn hit_regions_match_controls() {
-        assert_eq!(hit(Page::Media, 187., 120.), Hit::Media(Control::Toggle));
-        assert_eq!(hit(Page::Media, 187., 79.), Hit::Seek(50));
-        assert_eq!(hit(Page::Audio, 211., 85.), Hit::Volume(50));
-        assert_eq!(hit(Page::Tools, 60., 119.), Hit::TimerToggle);
         assert_eq!(
-            hit(Page::Tools, 276., 72.),
+            hit(Page::Media, 187., 120., false),
+            Hit::Media(Control::Toggle)
+        );
+        assert_eq!(hit(Page::Media, 187., 79., false), Hit::Seek(50));
+        assert_eq!(hit(Page::Audio, 211., 85., false), Hit::Volume(50));
+        assert_eq!(hit(Page::Tools, 60., 119., false), Hit::TimerToggle);
+        assert_eq!(
+            hit(Page::Tools, 276., 72., false),
             Hit::TimerAdjust(crate::focus::Phase::Focus, -1)
         );
         assert_eq!(
-            hit(Page::Tools, 340., 105.),
+            hit(Page::Tools, 340., 105., false),
             Hit::TimerAdjust(crate::focus::Phase::Break, 1)
         );
-        for (i, page) in NAV_PAGES.into_iter().enumerate() {
+        for (i, page) in BASE_PAGES.into_iter().enumerate() {
             assert_eq!(
-                hit(Page::Media, 15. + (i as f32 + 0.5) * NAV_WIDTH, 156.),
+                hit(
+                    Page::Media,
+                    15. + (i as f32 + 0.5) * nav_width(false),
+                    156.,
+                    false
+                ),
                 Hit::Page(page)
             );
         }
-        assert_eq!(hit(Page::Media, 190., 156.), Hit::Page(Page::System));
-        assert_eq!(hit(Page::Media, 325., 156.), Hit::Page(Page::Today));
-        assert_eq!(hit(Page::Today, 90., 50.), Hit::TodoToggle(0));
-        assert_eq!(hit(Page::Today, 159., 85.), Hit::TodoEdit(1));
-        assert_eq!(hit(Page::Today, 342., 50.), Hit::TodoTrash(0));
-        assert_eq!(hit(Page::Media, 330., 120.), Hit::Page(Page::Audio));
-        assert_eq!(hit(Page::Audio, 45., 20.), Hit::Page(Page::Media));
+        assert_eq!(hit(Page::Media, 190., 156., false), Hit::Page(Page::System));
+        assert_eq!(hit(Page::Media, 325., 156., false), Hit::Page(Page::Today));
+        assert_eq!(hit(Page::Today, 90., 50., false), Hit::TodoToggle(0));
+        assert_eq!(hit(Page::Today, 159., 85., false), Hit::TodoEdit(1));
+        assert_eq!(hit(Page::Today, 342., 50., false), Hit::TodoTrash(0));
+        assert_eq!(hit(Page::Media, 330., 120., false), Hit::Page(Page::Audio));
+        assert_eq!(hit(Page::Audio, 45., 20., false), Hit::Page(Page::Media));
     }
 }

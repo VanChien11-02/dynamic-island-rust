@@ -1593,6 +1593,256 @@ impl Renderer {
                     }
                 }
             }
+            Page::Bluetooth => {
+                let blue = [100, 169, 255];
+                let blue_ink = color(blue[0], blue[1], blue[2], alpha);
+                nav_icon(&mut p, Page::Bluetooth, a(24.), a(20.), a(1.25), blue_ink);
+                self.text(
+                    &mut p,
+                    "Bluetooth",
+                    a(39.),
+                    a(25.),
+                    a(16.),
+                    [245, 247, 252],
+                    reveal,
+                );
+                let count = ui.bluetooth_devices.len();
+                self.text(
+                    &mut p,
+                    &format!("{count} connected"),
+                    a(163.),
+                    a(24.),
+                    a(11.),
+                    blue,
+                    reveal,
+                );
+                round(
+                    &mut p,
+                    a(293.),
+                    a(9.),
+                    a(65.),
+                    a(22.),
+                    a(8.),
+                    if ui.hover == crate::layout::Hit::BluetoothRefresh {
+                        color(39, 54, 78, alpha)
+                    } else {
+                        color(26, 40, 63, alpha)
+                    },
+                );
+                self.text(&mut p, "Refresh", a(304.), a(24.), a(11.), blue, reveal);
+                if count == 1 {
+                    let d = &ui.bluetooth_devices[0];
+                    round(
+                        &mut p,
+                        a(15.),
+                        a(37.),
+                        a(344.),
+                        a(100.),
+                        a(16.),
+                        color(23, 29, 40, alpha),
+                    );
+                    round(
+                        &mut p,
+                        a(26.),
+                        a(49.),
+                        a(50.),
+                        a(50.),
+                        a(15.),
+                        color(22, 47, 83, alpha),
+                    );
+                    nav_icon(&mut p, Page::Bluetooth, a(51.), a(74.), a(2.6), blue_ink);
+                    self.text_fit(
+                        &mut p,
+                        &d.name,
+                        a(87.),
+                        a(65.),
+                        a(17.),
+                        a(190.),
+                        [244, 247, 252],
+                        reveal,
+                    );
+                    circle(&mut p, a(91.), a(80.), a(3.), color(105, 221, 170, alpha));
+                    self.text(
+                        &mut p,
+                        "Connected",
+                        a(100.),
+                        a(84.),
+                        a(11.),
+                        [143, 164, 185],
+                        reveal,
+                    );
+                    if let Some(b) = d.battery {
+                        let ink = if b <= 20 {
+                            color(249, 130, 123, alpha)
+                        } else {
+                            blue_ink
+                        };
+                        battery_icon(&mut p, a(285.), a(52.), a(1.05), Some(b), ink, alpha);
+                        self.text(
+                            &mut p,
+                            &format!("{b}%"),
+                            a(284.),
+                            a(88.),
+                            a(19.),
+                            [245, 247, 251],
+                            reveal,
+                        );
+                        round(
+                            &mut p,
+                            a(87.),
+                            a(113.),
+                            a(259.),
+                            a(6.),
+                            a(3.),
+                            color(48, 56, 68, alpha),
+                        );
+                        round(
+                            &mut p,
+                            a(87.),
+                            a(113.),
+                            a(259.) * b as f32 / 100.,
+                            a(6.),
+                            a(3.),
+                            ink,
+                        );
+                    } else {
+                        battery_icon(
+                            &mut p,
+                            a(301.),
+                            a(53.),
+                            a(1.05),
+                            None,
+                            color(131, 145, 165, alpha),
+                            alpha,
+                        );
+                        self.text(
+                            &mut p,
+                            "--%",
+                            a(298.),
+                            a(88.),
+                            a(18.),
+                            [165, 175, 191],
+                            reveal,
+                        );
+                        self.text(
+                            &mut p,
+                            "Battery not reported by Windows",
+                            a(87.),
+                            a(120.),
+                            a(11.),
+                            [143, 164, 185],
+                            reveal,
+                        );
+                    }
+                } else {
+                    for (i, d) in ui
+                        .bluetooth_devices
+                        .iter()
+                        .skip(ui.bluetooth_offset)
+                        .take(3)
+                        .enumerate()
+                    {
+                        let y = 35. + i as f32 * 31.;
+                        round(
+                            &mut p,
+                            a(15.),
+                            a(y),
+                            a(344.),
+                            a(28.),
+                            a(9.),
+                            color(23, 29, 40, alpha),
+                        );
+                        nav_icon(
+                            &mut p,
+                            Page::Bluetooth,
+                            a(31.),
+                            a(y + 14.),
+                            a(1.05),
+                            blue_ink,
+                        );
+                        self.text_fit(
+                            &mut p,
+                            &d.name,
+                            a(47.),
+                            a(y + 18.),
+                            a(13.),
+                            a(218.),
+                            [244, 247, 251],
+                            reveal,
+                        );
+                        let ink = if d.battery.is_some_and(|b| b <= 20) {
+                            color(249, 130, 123, alpha)
+                        } else if d.battery.is_some() {
+                            blue_ink
+                        } else {
+                            color(131, 145, 165, alpha)
+                        };
+                        battery_icon(&mut p, a(277.), a(y + 8.), a(0.88), d.battery, ink, alpha);
+                        let pct = d.battery.map(|b| format!("{b}%")).unwrap_or("--%".into());
+                        self.text(
+                            &mut p,
+                            &pct,
+                            a(310.),
+                            a(y + 18.),
+                            a(12.),
+                            [220, 230, 242],
+                            reveal,
+                        );
+                    }
+                    if count > 3 {
+                        self.text(
+                            &mut p,
+                            &format!(
+                                "{}–{} / {count}",
+                                ui.bluetooth_offset + 1,
+                                (ui.bluetooth_offset + 3).min(count)
+                            ),
+                            a(17.),
+                            a(141.),
+                            a(10.),
+                            [154, 170, 190],
+                            reveal,
+                        );
+                        for (x, ch, delta, enabled) in [
+                            (296., "‹", -1, ui.bluetooth_offset > 0),
+                            (328., "›", 1, ui.bluetooth_offset + 3 < count),
+                        ] {
+                            round(
+                                &mut p,
+                                a(x),
+                                a(128.),
+                                a(29.),
+                                a(16.),
+                                a(7.),
+                                if enabled && ui.hover == crate::layout::Hit::BluetoothPage(delta) {
+                                    color(42, 56, 76, alpha)
+                                } else {
+                                    color(28, 34, 46, alpha)
+                                },
+                            );
+                            self.text(
+                                &mut p,
+                                ch,
+                                a(x + 11.),
+                                a(140.),
+                                a(13.),
+                                if enabled { blue } else { [92, 101, 116] },
+                                reveal,
+                            );
+                        }
+                    } else {
+                        self.text(
+                            &mut p,
+                            "Battery shown when reported by Windows",
+                            a(17.),
+                            a(141.),
+                            a(10.),
+                            [143, 154, 173],
+                            reveal,
+                        );
+                    }
+                }
+            }
             Page::Today => {
                 let today = crate::todo::now().date;
                 let date = &ui.agenda_date;
@@ -2009,15 +2259,17 @@ impl Renderer {
                 a(10.),
                 color(25, 28, 37, alpha),
             );
-            for (i, page) in layout::NAV_PAGES.into_iter().enumerate() {
-                let x = 15. + layout::NAV_WIDTH * i as f32;
+            let has_bluetooth = !ui.bluetooth_devices.is_empty();
+            let nav_width = layout::nav_width(has_bluetooth);
+            for (i, page) in layout::nav_pages(has_bluetooth).iter().copied().enumerate() {
+                let x = 15. + nav_width * i as f32;
                 let active = ui.page == page || (page == Page::Media && ui.page == Page::Audio);
                 if active || ui.hover == crate::layout::Hit::Page(page) {
                     round(
                         &mut p,
                         a(x),
                         a(146.),
-                        a(layout::NAV_WIDTH),
+                        a(nav_width),
                         a(20.),
                         a(10.),
                         if active {
@@ -2029,7 +2281,7 @@ impl Renderer {
                     if active {
                         round(
                             &mut p,
-                            a(x + layout::NAV_WIDTH / 2. - 6.),
+                            a(x + nav_width / 2. - 6.),
                             a(164.),
                             a(12.),
                             a(1.5),
@@ -2041,10 +2293,12 @@ impl Renderer {
                 nav_icon(
                     &mut p,
                     page,
-                    a(x + layout::NAV_WIDTH / 2.),
+                    a(x + nav_width / 2.),
                     a(155.),
                     a(1.),
-                    if active || ui.hover == crate::layout::Hit::Page(page) {
+                    if page == Page::Bluetooth {
+                        color(100, 169, 255, alpha)
+                    } else if active || ui.hover == crate::layout::Hit::Page(page) {
                         color(237, 242, 250, alpha)
                     } else {
                         color(159, 170, 190, alpha)
@@ -2078,6 +2332,8 @@ pub struct View<'a> {
     pub battery: crate::power::Battery,
     pub alert: Option<crate::power::Alert>,
     pub bluetooth_name: &'a str,
+    pub bluetooth_devices: &'a [crate::bluetooth::Device],
+    pub bluetooth_offset: usize,
     pub volume: crate::volume::State,
     pub timer: &'a crate::focus::Timer,
     pub page: crate::layout::Page,
@@ -2153,6 +2409,15 @@ fn nav_icon(p: &mut Pixmap, page: layout::Page, x: f32, y: f32, s: f32, c: Color
             }
             path.move_to(-7.0, 6.8);
             path.line_to(7.0, 6.8);
+        }
+        Page::Bluetooth => {
+            path.move_to(0., -7.);
+            path.line_to(4.8, -2.7);
+            path.line_to(-4.8, 5.);
+            path.move_to(-4.8, -5.);
+            path.line_to(4.8, 2.7);
+            path.line_to(0., 7.);
+            path.line_to(0., -7.);
         }
         Page::Today => {
             if let Some(frame) = rounded(-6.9, -5.5, 13.8, 12.7, 1.8) {

@@ -61,6 +61,7 @@ const FX: usize = 10;
 const TODAY: usize = 11;
 const TODO_UNDO: usize = 12;
 const TAB_FRAME: usize = 13;
+const BLUETOOTH_BATTERY: usize = 14;
 const TAB_DURATION_MS: u64 = 240;
 
 struct Tween {
@@ -113,6 +114,10 @@ struct App {
     alert: Option<power::Alert>,
     bluetooth: Option<bluetooth::Watch>,
     bluetooth_name: String,
+    bluetooth_devices: Vec<bluetooth::Device>,
+    bluetooth_offset: usize,
+    bluetooth_return: Page,
+    bluetooth_timer: bool,
     popup: bool,
     page: Page,
     restore_page: Option<Page>,
@@ -177,6 +182,10 @@ impl App {
             alert: None,
             bluetooth: None,
             bluetooth_name: String::new(),
+            bluetooth_devices: vec![],
+            bluetooth_offset: 0,
+            bluetooth_return: Page::Media,
+            bluetooth_timer: false,
             popup: false,
             page: Page::Media,
             restore_page: None,
@@ -335,6 +344,8 @@ impl App {
             battery: self.battery,
             alert: self.alert,
             bluetooth_name: &self.bluetooth_name,
+            bluetooth_devices: &self.bluetooth_devices,
+            bluetooth_offset: self.bluetooth_offset,
             volume: self.volume,
             timer: &self.timer,
             page: self.page,
@@ -427,6 +438,7 @@ impl App {
             }
         }
         self.sync_system(hwnd);
+        self.sync_bluetooth(hwnd);
     }
     fn end_tab_transition(&mut self, hwnd: HWND) {
         self.tab_transition = None;
@@ -545,6 +557,73 @@ impl App {
         }
         self.animate(hwnd, 1.);
         self.sync_progress(hwnd);
+    }
+    fn set_bluetooth_devices(&mut self, hwnd: HWND, devices: Vec<bluetooth::Device>) {
+        if self.bluetooth_devices == devices {
+            return;
+        }
+        let nav_changed = self.bluetooth_devices.is_empty() != devices.is_empty();
+        self.bluetooth_devices = devices;
+        self.bluetooth_offset = self
+            .bluetooth_offset
+            .min(self.bluetooth_devices.len().saturating_sub(1) / 3 * 3);
+        if self.bluetooth_devices.is_empty() {
+            if self.page == Page::Bluetooth {
+                self.page = self.bluetooth_return;
+                self.title_since = Instant::now();
+            }
+            if self.restore_page == Some(Page::Bluetooth) {
+                self.restore_page = Some(self.bluetooth_return);
+            }
+        }
+        if nav_changed {
+            self.end_tab_transition(hwnd);
+            self.hover_hit = Hit::Other;
+            // A changing nav layout must not turn a held click into a different tab.
+            if self.drag.is_none() && unsafe { GetKeyState(1) } < 0 {
+                self.tab_press_blocked = true;
+            }
+        }
+        if self.displayed() && self.value > 0.42 {
+            let _ = self.redraw(hwnd);
+        }
+        self.sync_progress(hwnd);
+    }
+    fn bluetooth_changed(&mut self, hwnd: HWND) {
+        if let Some(w) = self.bluetooth.as_ref() {
+            let snapshot = w.snapshot();
+            let event = w.latest();
+            self.set_bluetooth_devices(hwnd, snapshot);
+            if let Some(event) = event {
+                if self.page == Page::Bluetooth && self.displayed() {
+                    self.refresh_bluetooth(hwnd);
+                }
+                self.bluetooth_popup(hwnd, event);
+            }
+        }
+    }
+    fn refresh_bluetooth(&self, hwnd: HWND) {
+        if let Some(w) = self.bluetooth.as_ref() {
+            w.refresh_batteries(hwnd);
+        }
+    }
+    fn sync_bluetooth(&mut self, hwnd: HWND) {
+        let needed = self.displayed()
+            && self.value >= 0.98
+            && self.animation.is_none()
+            && self.page == Page::Bluetooth
+            && self.alert.is_none()
+            && !self.bluetooth_devices.is_empty();
+        if needed != self.bluetooth_timer {
+            unsafe {
+                KillTimer(hwnd, BLUETOOTH_BATTERY);
+            }
+            self.bluetooth_timer =
+                needed && unsafe { SetTimer(hwnd, BLUETOOTH_BATTERY, 30000, None) } != 0;
+            if needed {
+                self.refresh_bluetooth(hwnd);
+            }
+        }
     }
     fn bluetooth_popup(&mut self, hwnd: HWND, event: bluetooth::Event) {
         let alert = if event.connected {
@@ -902,7 +981,7 @@ impl App {
         }
         let x = (lp as u16 as i16) as f32 / self.scale;
         let y = ((lp as usize >> 16) as u16 as i16) as f32 / self.scale;
-        let hit = layout::hit(self.page, x, y);
+        let hit = layout::hit(self.page, x, y, !self.bluetooth_devices.is_empty());
         match hit {
             Hit::TodoToggle(row) | Hit::TodoEdit(row) | Hit::TodoTrash(row) => {
                 match self.agenda_rows().get(self.todo_offset + row) {
@@ -986,6 +1065,15 @@ impl App {
                 return;
             }
             Hit::Page(p) => {
+                if p == Page::Bluetooth {
+                    if self.bluetooth_devices.is_empty() {
+                        return;
+                    }
+                    if self.page != Page::Bluetooth {
+                        self.bluetooth_return = self.page;
+                        self.bluetooth_offset = 0;
+                    }
+                }
                 self.begin_tab_transition(hwnd, p);
                 self.page = p;
                 if p == Page::Media {
@@ -1000,6 +1088,17 @@ impl App {
                 }
                 let _ = self.redraw(hwnd);
                 self.sync_progress(hwnd);
+                return;
+            }
+            Hit::BluetoothRefresh => {
+                self.refresh_bluetooth(hwnd);
+                return;
+            }
+            Hit::BluetoothPage(delta) => {
+                let max = self.bluetooth_devices.len().saturating_sub(1) / 3 * 3;
+                self.bluetooth_offset =
+                    (self.bluetooth_offset as i32 + delta * 3).clamp(0, max as i32) as usize;
+                let _ = self.redraw(hwnd);
                 return;
             }
             Hit::Volume(p) => {
@@ -1343,7 +1442,9 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                     | Hit::TodoToggle(_)
                     | Hit::TodoEdit(_)
                     | Hit::TodoTrash(_)
-                    | Hit::TodoUndo) => h,
+                    | Hit::TodoUndo
+                    | Hit::BluetoothRefresh
+                    | Hit::BluetoothPage(_)) => h,
                     _ => Hit::Other,
                 };
                 if a.hover_hit != hover {
@@ -1444,6 +1545,13 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 }
                 FX => a.flash_tick(hwnd),
                 TAB_FRAME => a.tab_frame(hwnd),
+                BLUETOOTH_BATTERY => {
+                    if a.bluetooth_timer {
+                        a.refresh_bluetooth(hwnd);
+                    } else {
+                        KillTimer(hwnd, BLUETOOTH_BATTERY);
+                    }
+                }
                 TODAY => a.todo_tick(hwnd),
                 TODO_UNDO => {
                     KillTimer(hwnd, TODO_UNDO);
@@ -1520,11 +1628,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             0
         }
         bluetooth::UPDATE => {
-            with_app(|a| {
-                if let Some(event) = a.bluetooth.as_ref().and_then(|w| w.latest()) {
-                    a.bluetooth_popup(hwnd, event);
-                }
-            });
+            with_app(|a| a.bluetooth_changed(hwnd));
             0
         }
         devices::AUDIO_CHANGED => {
@@ -2138,6 +2242,46 @@ fn check_clicks(hwnd: HWND, duration: u64) -> io::Result<()> {
         return Err(io::Error::other("Synthetic Bluetooth popup failed"));
     }
     println!("Synthetic Bluetooth connect and disconnect cards passed.");
+    let dynamic_ok = APP.with(|s| {
+        let mut state = s.borrow_mut();
+        let a = state.as_mut().unwrap();
+        a.popup_end(hwnd);
+        a.animation = None;
+        a.value = 1.;
+        a.page = Page::Tools;
+        a.alert = None;
+        a.set_bluetooth_devices(
+            hwnd,
+            vec![
+                bluetooth::Device {
+                    name: "Demo headphones".into(),
+                    battery: Some(67),
+                },
+                bluetooth::Device {
+                    name: "Demo mouse".into(),
+                    battery: None,
+                },
+            ],
+        );
+        let shown = a.hit(point(325., 156.)) == Hit::Page(Page::Bluetooth);
+        a.click(hwnd, point(325., 156.));
+        let selected = a.page == Page::Bluetooth && a.bluetooth_return == Page::Tools;
+        a.set_bluetooth_devices(
+            hwnd,
+            vec![bluetooth::Device {
+                name: "Demo mouse".into(),
+                battery: None,
+            }],
+        );
+        let retained = a.page == Page::Bluetooth;
+        a.set_bluetooth_devices(hwnd, vec![]);
+        let hidden = a.page == Page::Tools && a.hit(point(325., 156.)) == Hit::Page(Page::Today);
+        shown && selected && retained && hidden
+    });
+    if !dynamic_ok {
+        return Err(io::Error::other("Dynamic Bluetooth tab test failed"));
+    }
+    println!("Dynamic Bluetooth tab: appears, selects, remains with one device, disappears and restores previous page.");
     let visibility_ok = APP.with(|s| {
         let mut state = s.borrow_mut();
         let a = state.as_mut().unwrap();
@@ -2269,6 +2413,18 @@ fn run() -> io::Result<()> {
             .save_png("images/preview-usb.png")
             .map_err(io::Error::other)?;
         app.alert = None;
+        app.page = Page::Bluetooth;
+        app.bluetooth_devices = vec![bluetooth::Device {
+            name: "Demo headphones".into(),
+            battery: Some(72),
+        }];
+        app.renderer
+            .draw(1., 2., &app.view())?
+            .save_png("images/preview-bluetooth.png")
+            .map_err(io::Error::other)?;
+        app.bluetooth_devices.clear();
+        app.page = Page::Media;
+        app.alert = None;
         app.media.playing = false;
         app.renderer
             .draw(0., 2., &app.view())?
@@ -2389,9 +2545,12 @@ fn run() -> io::Result<()> {
     }
     let power_watch = power::Watch::start(hwnd);
     let device_watch = devices::Watch::start(hwnd);
-    app.bluetooth = bluetooth::Watch::start(hwnd)
+    let mut bluetooth_watch = bluetooth::Watch::start(hwnd)
         .map_err(|e| eprintln!("Bluetooth watch: {e}"))
         .ok();
+    if !check {
+        app.bluetooth = bluetooth_watch.take();
+    }
     let fullscreen_watch = fullscreen::Watch::start(hwnd);
     app.audio = volume::Audio::open(hwnd).ok();
     app.refresh_audio();
@@ -2429,13 +2588,23 @@ fn run() -> io::Result<()> {
             device_watch.usb_ok(),
             device_watch.audio_ok()
         );
-        with_app(|a| {
+        with_app(|_a| {
             println!(
                 "Bluetooth watch started: {}; initial enumeration complete: {}",
-                a.bluetooth.is_some(),
-                a.bluetooth.as_ref().is_some_and(|w| w.ready())
+                bluetooth_watch.is_some(),
+                bluetooth_watch.as_ref().is_some_and(|w| w.ready())
             )
         });
+        if let Some(w) = bluetooth_watch.as_ref() {
+            w.refresh_batteries(hwnd);
+            std::thread::sleep(Duration::from_millis(750));
+            let list = w.snapshot();
+            println!(
+                "Bluetooth snapshot: {} connected, {} battery values",
+                list.len(),
+                list.iter().filter(|d| d.battery.is_some()).count()
+            );
+        }
         println!(
             "Battery watch: {}; fullscreen hooks: {}; Core Audio endpoint: {}",
             power_watch.count(),
