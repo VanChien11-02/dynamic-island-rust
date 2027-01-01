@@ -87,6 +87,48 @@ fn gradient(
         );
     }
 }
+// One rounded diagonal gradient for both island sizes. Keep the bright end
+// below text contrast thresholds; the bottom right is nearly black.
+fn album_backdrop(p: &mut Pixmap, x: f32, y: f32, w: f32, h: f32, radius: f32, accent: [u8; 3]) {
+    let shade = |strength: f32| {
+        let channel = |v: u8| (5. + v as f32 * strength).round() as u8;
+        color(
+            channel(accent[0]),
+            channel(accent[1]),
+            channel(accent[2]),
+            255,
+        )
+    };
+    if let (Some(path), Some(shader)) = (
+        rounded(x, y, w, h, radius),
+        LinearGradient::new(
+            Point::from_xy(x, y),
+            Point::from_xy(x + w, y + h),
+            vec![
+                GradientStop::new(0., shade(0.60)),
+                GradientStop::new(0.40, shade(0.32)),
+                GradientStop::new(0.78, shade(0.075)),
+                GradientStop::new(1., color(5, 5, 7, 255)),
+            ],
+            SpreadMode::Pad,
+            Transform::identity(),
+        ),
+    ) {
+        let paint = Paint {
+            shader,
+            anti_alias: true,
+            ..Default::default()
+        };
+        p.fill_path(
+            &path,
+            &paint,
+            FillRule::Winding,
+            Transform::identity(),
+            None,
+        );
+    }
+}
+
 fn draw_art(
     p: &mut Pixmap,
     art: Option<&crate::media::Art>,
@@ -388,21 +430,25 @@ impl Renderer {
             ),
             color(38, 42, 51, 255),
         );
-        gradient(
-            &mut p,
-            s,
-            s,
-            w - 2. * s,
-            h - 2. * s,
-            b.radius - s,
-            color(
-                tint(12, heat, accent[0]),
-                tint(13, heat, accent[1]),
-                tint(17, heat, accent[2]),
-                255,
-            ),
-            color(8, 10, 14, 255),
-        );
+        if ui.album_background {
+            album_backdrop(&mut p, s, s, w - 2. * s, h - 2. * s, b.radius - s, accent);
+        } else {
+            gradient(
+                &mut p,
+                s,
+                s,
+                w - 2. * s,
+                h - 2. * s,
+                b.radius - s,
+                color(
+                    tint(12, heat, accent[0]),
+                    tint(13, heat, accent[1]),
+                    tint(17, heat, accent[2]),
+                    255,
+                ),
+                color(8, 10, 14, 255),
+            );
+        }
         let battery_text = battery
             .percent
             .map(|v| format!("{v}%"))
@@ -2344,6 +2390,7 @@ pub struct View<'a> {
     pub fx: f32,
     pub slide: Option<PageSlide<'a>>,
     pub accent: [u8; 3],
+    pub album_background: bool,
     pub seek_preview: Option<f32>,
     pub stats: &'a crate::monitor::Snapshot,
 }
@@ -2521,5 +2568,31 @@ fn speaker_icon(p: &mut Pixmap, x: f32, y: f32, s: f32, muted: bool, c: Color) {
             ..Default::default()
         };
         p.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
+    }
+}
+
+#[cfg(test)]
+mod theme_tests {
+    use super::*;
+
+    #[test]
+    fn album_gradient_fades_diagonally_in_both_sizes() {
+        for (w, h) in [(188, 36), (374, 172)] {
+            for accent in [[250, 135, 36], [100, 165, 250]] {
+                let mut p = Pixmap::new(w, h).unwrap();
+                album_backdrop(&mut p, 0., 0., w as f32, h as f32, 12., accent);
+                let first = p.pixel(14, 12).unwrap();
+                let last = p.pixel(w - 15, h - 13).unwrap();
+                assert_eq!(first.alpha(), 255);
+                assert_eq!(last.alpha(), 255);
+                assert!(first.red() as u16 + first.green() as u16 + first.blue() as u16 > 100);
+                assert!(last.red() < 30 && last.green() < 30 && last.blue() < 30);
+                if accent[0] > accent[2] {
+                    assert!(first.red() > first.blue());
+                } else {
+                    assert!(first.blue() > first.red());
+                }
+            }
+        }
     }
 }

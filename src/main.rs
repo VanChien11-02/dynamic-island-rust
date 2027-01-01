@@ -367,6 +367,9 @@ impl App {
             } else {
                 self.config.accent
             },
+            album_background: self.config.album_accent
+                && self.media.active
+                && self.media.album_accent.is_some(),
             seek_preview: self.seek_preview,
             stats: &self.monitor.data,
         }
@@ -2382,6 +2385,16 @@ fn run() -> io::Result<()> {
             .draw(1., 2., &app.view())?
             .save_png("images/preview-expanded.png")
             .map_err(io::Error::other)?;
+        app.media.album_accent = Some([250, 135, 36]);
+        app.renderer
+            .draw(0., 2., &app.view())?
+            .save_png("images/preview-compact-warm.png")
+            .map_err(io::Error::other)?;
+        app.renderer
+            .draw(1., 2., &app.view())?
+            .save_png("images/preview-expanded-warm.png")
+            .map_err(io::Error::other)?;
+        app.media.album_accent = Some([108, 178, 250]);
         // Generate a synthetic half-frame for visual review; no user data changes.
         let previous = app.renderer.capture_panel(2., &app.view())?;
         app.page = Page::Tools;
@@ -2426,6 +2439,8 @@ fn run() -> io::Result<()> {
         app.page = Page::Media;
         app.alert = None;
         app.media.playing = false;
+        app.media.active = false;
+        app.media.album_accent = None;
         app.renderer
             .draw(0., 2., &app.view())?
             .save_png("images/preview-idle.png")

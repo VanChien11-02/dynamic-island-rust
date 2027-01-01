@@ -133,6 +133,7 @@ pub fn run(mode: &str, seconds: &str) -> io::Result<()> {
             fx: 1.,
             slide: None,
             accent: media.album_accent.unwrap_or(cfg.accent),
+            album_background: cfg.album_accent && media.active && media.album_accent.is_some(),
             seek_preview: None,
             stats: &stats,
         };
