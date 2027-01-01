@@ -1,11 +1,15 @@
 # Changelog
 
-## Unreleased — Bluetooth and lighter compact media
+## Unreleased — contextual Bluetooth, album theme and Pomodoro dial
 
 - Added event-driven Bluetooth Classic/BLE connection and disconnection cards showing the device name when available; initial enumeration does not show alerts.
 - Removed the app launcher and tray launcher editor; rebalanced the four remaining tabs. Existing local launcher configuration is untouched.
 - Compact media titles are static with ellipsis: 125 ms playback refresh, with 16 ms marquee only in expanded Media when required.
-- 30 unit tests and native smoke checks passed on Windows 10; Bluetooth was also verified with a real device by the user.
+- Added a contextual Bluetooth icon tab only while devices are connected, with device names, available battery percentage, manual refresh and periodic refresh only when open. The last disconnection restores the previous tab.
+- Added a diagonal album-color backdrop from the upper left to near-black in the lower right, for compact and expanded Island. The idle theme remains neutral; no new animation timer.
+- Redesigned Pomodoro with a circular remaining-time ring, dial marks, exact countdown, separate play/pause and reset, and distinct focus/break colors.
+- Updated bilingual READMEs, synthetic screenshots, development guide and first-launch SmartScreen guidance.
+- 33 unit tests and native smoke checks passed on Windows 10; the Bluetooth watcher read real connected-device battery data.
 
 ## v0.7.2 — modern task editor, media auto-expand and launch video
 

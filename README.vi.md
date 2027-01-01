@@ -6,7 +6,7 @@
 
 **Tiện ích desktop native, gọn nhẹ dành cho Windows 10.**
 
-Điều khiển media · Pomodoro · Giám sát hệ thống · Lịch công việc
+Điều khiển media · Pomodoro · Giám sát hệ thống · Lịch công việc · Bluetooth
 
 [![Rust](https://img.shields.io/badge/Rust-native-orange?logo=rust)](https://www.rust-lang.org/)
 [![Windows](https://img.shields.io/badge/Windows-10%20x64-0078D4?logo=windows)](https://www.microsoft.com/windows)
@@ -26,19 +26,20 @@ Dynamic Island Rust là một tiện ích nổi lấy cảm hứng từ Dynamic 
 
 [Xem hoặc tải video MP4](images/demo.mp4).
 
-Video launch minh họa bản phát hành v0.7.2. Ảnh giao diện bên dưới phản ánh nhánh phát triển hiện tại với bốn tab; biên dịch từ mã nguồn để thử các thay đổi chưa phát hành. Video sử dụng media, công việc, sự kiện lịch và số liệu hệ thống minh họa; không chứa dữ liệu desktop cá nhân.
+Video launch minh họa bản phát hành v0.7.2. Ảnh giao diện bên dưới phản ánh nhánh phát triển hiện tại với gradient theo ảnh bìa, Pomodoro dạng mặt đồng hồ, bốn tab chính và tab Bluetooth theo ngữ cảnh; biên dịch từ mã nguồn để thử các thay đổi chưa phát hành. Video sử dụng media, công việc, sự kiện lịch và số liệu hệ thống minh họa; không chứa dữ liệu desktop cá nhân.
 
 ## Tính năng
 
 | Tính năng | Mô tả |
 | --- | --- |
-| **Media** | Hiển thị ảnh bìa, tiêu đề thu gọn đứng yên với dấu ba chấm, chỉ cuộn tiêu đề dài khi mở Media, điều khiển phát nhạc, tua nếu phiên phát media trên Windows hỗ trợ và điều chỉnh âm lượng. |
-| **Pomodoro** | Tùy chỉnh thời lượng tập trung/nghỉ, tạm dừng/đặt lại bộ đếm, hiển thị thời gian còn lại ở chế độ thu gọn và thông báo khi hoàn thành. |
+| **Media** | Ảnh bìa vuông, nền gradient theo màu ảnh bìa ở cả chế độ thu gọn và mở rộng, tiêu đề thu gọn đứng yên với dấu ba chấm, chỉ cuộn tiêu đề dài khi mở Media, điều khiển phát nhạc, tua nếu phiên phát media trên Windows hỗ trợ và điều chỉnh âm lượng. |
+| **Pomodoro** | Mặt đồng hồ tròn, vòng tiến trình thời gian còn lại, vạch chia, số phút:giây, màu riêng cho Focus/Break và nút phát/tạm dừng, đặt lại. Tùy chỉnh thời lượng, đếm ngược ở chế độ thu gọn và thông báo hoàn thành. |
 | **Hệ thống** | Theo dõi CPU, RAM và dung lượng ổ đĩa; chỉ lấy mẫu khi tab này đang mở. |
 | **Lịch hôm nay** | Xem lịch theo ngày, quản lý công việc cục bộ, đặt ngày và giờ nhắc tùy chọn, xóa trực tiếp công việc đã hoàn thành hoặc hoàn tác, tích hợp Windows Calendar ở chế độ chỉ đọc khi hệ thống hỗ trợ. |
+| **Bluetooth** | Tab chỉ xuất hiện khi có thiết bị kết nối; hiển thị tên và phần trăm pin nếu Windows cung cấp. Có nút làm mới, tự cập nhật mỗi 30 giây chỉ khi tab đang mở. |
 | **Trải nghiệm desktop** | Kéo thả để đổi vị trí, đặt lại vị trí, ghim giao diện mở rộng, tự ẩn khi ở chế độ toàn màn hình và dùng khay hệ thống để hiện/ẩn hoặc thoát. |
 
-Ở chế độ thu gọn, tiện ích hiển thị media, bộ đếm Pomodoro hoặc đồng hồ. Khi bắt đầu phát hoặc chuyển sang nội dung media mới, Island tự mở rộng trong chốc lát; tạm dừng rồi phát tiếp cùng nội dung không làm mở rộng. Bật/tắt **Auto-expand new media** trong khay hệ thống; tùy chọn được lưu. Các tab dạng biểu tượng có hiệu ứng trượt và mờ ngắn khi chuyển đổi; nút điều khiển được bảo vệ cho đến khi hiệu ứng kết thúc. Các thay đổi về nguồn điện, USB, kết nối/ngắt Bluetooth (kèm tên thiết bị nếu có), âm lượng và thiết bị âm thanh đầu ra mặc định có thể kích hoạt thông báo tạm thời.
+Ở chế độ thu gọn, tiện ích hiển thị media, bộ đếm Pomodoro hoặc đồng hồ. Khi bắt đầu phát hoặc chuyển sang nội dung media mới, Island tự mở rộng trong chốc lát; tạm dừng rồi phát tiếp cùng nội dung không làm mở rộng. Bật/tắt **Auto-expand new media** trong khay hệ thống; tùy chọn được lưu. Bốn tab chính dạng biểu tượng (và Bluetooth khi kết nối) có hiệu ứng trượt và mờ ngắn khi chuyển đổi; nút điều khiển được bảo vệ cho đến khi hiệu ứng kết thúc. Các thay đổi về nguồn điện, USB, kết nối/ngắt Bluetooth (kèm tên thiết bị nếu có), âm lượng và thiết bị âm thanh đầu ra mặc định có thể kích hoạt thông báo tạm thời.
 
 ## Ảnh giao diện
 
@@ -50,6 +51,12 @@ Video launch minh họa bản phát hành v0.7.2. Ảnh giao diện bên dưới
 | **Media thu gọn** | **Thêm công việc** |
 | ![Media thu gọn](images/preview-compact.png) | ![Biểu mẫu thêm công việc](images/preview-task-form.png) |
 
+| Bluetooth theo ngữ cảnh | Nền màu cam theo ảnh bìa |
+| :---: | :---: |
+| ![Bluetooth và mức pin thiết bị](images/preview-bluetooth.png) | ![Gradient màu cam khi mở Media](images/preview-expanded-warm.png) |
+| **Gradient thu gọn** | **Pomodoro tạm dừng** |
+| ![Gradient màu cam thu gọn](images/preview-compact-warm.png) | ![Đồng hồ tạm dừng và chỉnh thời lượng](images/preview-tools-edit.png) |
+
 [Xem form công việc cả ngày](images/preview-task-form-all-day.png).
 
 ## Bắt đầu nhanh
@@ -60,7 +67,19 @@ Video launch minh họa bản phát hành v0.7.2. Ảnh giao diện bên dưới
 4. Mở menu biểu tượng trong khay hệ thống để hiện/ẩn, đặt lại vị trí, chỉnh sửa cấu hình hoặc thoát.
 5. Tùy chọn: thêm lối tắt đến tệp EXE vào thư mục Windows `shell:startup` để chạy sau khi đăng nhập. Tính năng này không được bật tự động trên các máy khác.
 
-Bản phát hành đi kèm mã kiểm tra SHA-256 để xác minh tệp tải xuống. Tệp EXE chưa được ký số.
+### Mở lần đầu và cảnh báo SmartScreen
+
+Tệp EXE phát hành chưa được ký số. Windows có thể hiển thị **Windows protected your PC** với tệp mới tải chưa có uy tín; đây là cảnh báo SmartScreen, không tự nó chứng minh tệp là mã độc hay lỗi tương thích Windows 11. Tự khởi động là tùy chọn riêng, không liên quan đến cảnh báo.
+
+Chỉ tải từ GitHub Releases chính thức. Trong thư mục chứa EXE, so sánh mã bên dưới với tệp `SHA256SUMS.txt` của cùng bản phát hành:
+
+```powershell
+Get-FileHash .\dynamic-island.exe -Algorithm SHA256
+```
+
+Quét tệp bằng Microsoft Defender. Chỉ khi mã khớp, kết quả quét sạch và bạn tin tưởng nguồn tải, chọn **More info → Run anyway** nếu Windows cho phép. Không tắt SmartScreen hay Defender. Xem [hướng dẫn SmartScreen của Microsoft](https://learn.microsoft.com/vi-vn/windows/apps/package-and-deploy/smartscreen-reputation). Bạn cũng có thể tự biên dịch từ mã nguồn.
+
+Khi đổi phiên bản, hãy thoát Island đang chạy qua menu khay hệ thống, rồi mở EXE muốn thử; mở lần thứ hai thường chỉ hiện lại phiên bản đang chạy. Các bản dùng chung dữ liệu ở `%LOCALAPPDATA%\DynamicIsland`.
 
 ## Biên dịch từ mã nguồn
 
@@ -88,7 +107,7 @@ Bài kiểm tra native sử dụng dữ liệu công việc và cấu hình ki�
 
 - **Win32 native:** cửa sổ layered, kết xuất alpha và bố cục nhận biết DPI.
 - **Tiny-skia + fontdue:** giao diện vector tùy chỉnh và cơ chế dự phòng font liên kết của Windows, không dùng webview.
-- **Windows APIs:** phiên phát media (GSMTC), Core Audio, thông báo pin/thiết bị (Bluetooth Classic và BLE), số liệu hệ thống và đọc sự kiện lịch.
+- **Windows APIs:** phiên phát media (GSMTC), Core Audio, thông báo pin/thiết bị (Bluetooth Classic và BLE), thuộc tính pin Bluetooth được Windows lưu, số liệu hệ thống và đọc sự kiện lịch.
 - **Hướng sự kiện:** sử dụng vòng lặp thông điệp Windows; bộ hẹn giờ hiệu ứng và lấy mẫu chỉ chạy khi cần thiết.
 - **Dữ liệu cục bộ:** công việc, cấu hình và vị trí lưu tại `%LOCALAPPDATA%\DynamicIsland`, không được Git theo dõi.
 
@@ -114,7 +133,7 @@ Có thể chạy lại [script đo hiệu năng](scripts/measure-performance.ps1
 
 - Đồng bộ Windows Calendar chỉ thực hiện khi người dùng chủ động bật và ở chế độ chỉ đọc. Tiện ích đọc tiêu đề, thời gian và trạng thái cả ngày của sự kiện khi hệ điều hành cho phép. Công việc cục bộ vẫn hoạt động ngoại tuyến và không sửa dữ liệu Windows Calendar.
 - Khả năng tua phụ thuộc vào phiên phát media đang hoạt động trên Windows. Các thanh equalizer nhỏ chỉ để trang trí, không thu âm hoặc phân tích phổ âm thanh.
-- Lời nhắc hoạt động khi tiện ích đang chạy. Thông báo thiết bị phụ thuộc vào các sự kiện Windows cung cấp.
+- Lời nhắc hoạt động khi tiện ích đang chạy. Thông báo thiết bị phụ thuộc vào các sự kiện Windows cung cấp. Pin Bluetooth lấy từ thuộc tính Windows/driver của thiết bị đang kết nối; không đọc được thì hiển thị `--%`, không ước lượng. Không quét Bluetooth chủ động hay cập nhật pin liên tục ở nền.
 - Windows 10 x64 là nền tảng đã được kiểm thử. Các phiên bản Windows khác chưa được xác nhận tương thích.
 
 ## Giấy phép
