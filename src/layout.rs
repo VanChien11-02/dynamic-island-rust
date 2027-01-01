@@ -2,6 +2,9 @@ use crate::media::Control;
 use std::time::Duration;
 pub const COMPACT: (f32, f32) = (188., 36.);
 pub const EXPANDED: (f32, f32) = (374., 172.);
+pub const TIMER_BUTTON_X: f32 = 147.;
+pub const TIMER_TOGGLE_Y: f32 = 61.;
+pub const TIMER_RESET_Y: f32 = 112.;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
     Media,
@@ -120,10 +123,10 @@ pub fn hit(page: Page, x: f32, y: f32, bluetooth: bool) -> Hit {
                 Hit::Other
             }
         }
-        Page::Tools if (102.0..=138.0).contains(&y) && (35.0..85.0).contains(&x) => {
+        Page::Tools if (y - TIMER_TOGGLE_Y).abs() <= 21. && (x - TIMER_BUTTON_X).abs() <= 22. => {
             Hit::TimerToggle
         }
-        Page::Tools if (102.0..=138.0).contains(&y) && (95.0..145.0).contains(&x) => {
+        Page::Tools if (y - TIMER_RESET_Y).abs() <= 21. && (x - TIMER_BUTTON_X).abs() <= 22. => {
             Hit::TimerReset
         }
         Page::Tools
@@ -242,7 +245,15 @@ mod tests {
         );
         assert_eq!(hit(Page::Media, 187., 79., false), Hit::Seek(50));
         assert_eq!(hit(Page::Audio, 211., 85., false), Hit::Volume(50));
-        assert_eq!(hit(Page::Tools, 60., 119., false), Hit::TimerToggle);
+        assert_eq!(
+            hit(Page::Tools, TIMER_BUTTON_X, TIMER_TOGGLE_Y, false),
+            Hit::TimerToggle
+        );
+        assert_eq!(
+            hit(Page::Tools, TIMER_BUTTON_X, TIMER_RESET_Y, false),
+            Hit::TimerReset
+        );
+        assert_eq!(hit(Page::Tools, 66., 86., false), Hit::Other);
         assert_eq!(
             hit(Page::Tools, 276., 72., false),
             Hit::TimerAdjust(crate::focus::Phase::Focus, -1)

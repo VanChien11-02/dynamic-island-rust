@@ -129,6 +129,48 @@ fn album_backdrop(p: &mut Pixmap, x: f32, y: f32, w: f32, h: f32, radius: f32, a
     }
 }
 
+fn stroke_arc(
+    p: &mut Pixmap,
+    cx: f32,
+    cy: f32,
+    radius: f32,
+    start: f32,
+    sweep: f32,
+    width: f32,
+    ink: Color,
+) {
+    if sweep <= 0.0001 {
+        return;
+    }
+    let steps = (sweep * 12.).ceil().max(2.) as usize;
+    let mut path = PathBuilder::new();
+    for i in 0..=steps {
+        let theta = start + sweep * i as f32 / steps as f32;
+        let (x, y) = (cx + radius * theta.cos(), cy + radius * theta.sin());
+        if i == 0 {
+            path.move_to(x, y);
+        } else {
+            path.line_to(x, y);
+        }
+    }
+    if let Some(path) = path.finish() {
+        let mut paint = Paint::default();
+        paint.set_color(ink);
+        paint.anti_alias = true;
+        p.stroke_path(
+            &path,
+            &paint,
+            &tiny_skia::Stroke {
+                width,
+                line_cap: tiny_skia::LineCap::Round,
+                ..Default::default()
+            },
+            Transform::identity(),
+            None,
+        );
+    }
+}
+
 fn draw_art(
     p: &mut Pixmap,
     art: Option<&crate::media::Art>,
@@ -1252,7 +1294,7 @@ impl Renderer {
                     reveal,
                 );
                 let help = if ui.timer.running() {
-                    "Pause to change duration"
+                    "Pause to edit durations"
                 } else {
                     "Ctrl + click: 5 min"
                 };
@@ -1262,29 +1304,54 @@ impl Renderer {
                     a(203.),
                     a(26.),
                     a(10.),
-                    [152, 166, 191],
+                    [194, 205, 220],
                     reveal,
                 );
                 if h > a(136.) {
                     let now = std::time::Instant::now();
-                    round(
+                    let phase_color = match ui.timer.phase {
+                        crate::focus::Phase::Focus => [104, 228, 193],
+                        crate::focus::Phase::Break => [255, 192, 112],
+                    };
+                    let phase_ink = color(phase_color[0], phase_color[1], phase_color[2], alpha);
+                    // A timer dial with a remaining-time ring, minute marks and exact time.
+                    let (cx, cy, r) = (a(66.), a(86.), a(46.));
+                    circle(&mut p, cx, cy, r + a(2.), color(10, 14, 18, alpha));
+                    circle(&mut p, cx, cy, r - a(4.), color(19, 25, 30, alpha));
+                    let start = -std::f32::consts::FRAC_PI_2;
+                    let full = std::f32::consts::TAU;
+                    stroke_arc(
                         &mut p,
-                        a(15.),
-                        a(35.),
-                        a(166.),
-                        a(102.),
-                        a(17.),
-                        color(22, 28, 38, alpha),
+                        cx,
+                        cy,
+                        r - a(2.),
+                        start,
+                        full,
+                        a(4.),
+                        color(52, 64, 69, alpha),
                     );
-                    round(
+                    let remaining = 1. - ui.timer.progress(now);
+                    stroke_arc(
                         &mut p,
-                        a(188.),
-                        a(35.),
-                        a(171.),
-                        a(102.),
-                        a(17.),
-                        color(22, 28, 38, alpha),
+                        cx,
+                        cy,
+                        r - a(2.),
+                        start,
+                        full * remaining,
+                        a(4.),
+                        phase_ink,
                     );
+                    for i in 0..12 {
+                        let theta = start + full * i as f32 / 12.;
+                        let radius = r - a(10.);
+                        circle(
+                            &mut p,
+                            cx + radius * theta.cos(),
+                            cy + radius * theta.sin(),
+                            a(if i % 3 == 0 { 1.4 } else { 0.8 }),
+                            color(116, 133, 141, alpha),
+                        );
+                    }
                     let label = if ui.focus_save_error {
                         "SAVE FAILED"
                     } else if ui.focus_done {
@@ -1292,113 +1359,94 @@ impl Renderer {
                     } else {
                         ui.timer.phase_label()
                     };
-                    let label_w = label
-                        .chars()
-                        .map(|c| self.font.metrics(c, a(10.)).advance_width)
-                        .sum::<f32>();
-                    self.text(
-                        &mut p,
-                        label,
-                        a(98.) - label_w / 2.,
-                        a(51.),
-                        a(10.),
-                        accent,
-                        reveal,
-                    );
-                    let time = ui.timer.label(now);
-                    let time_w = time
-                        .chars()
-                        .map(|c| self.font.metrics(c, a(31.)).advance_width)
-                        .sum::<f32>();
-                    self.text(
-                        &mut p,
-                        &time,
-                        a(98.) - time_w / 2.,
-                        a(82.),
-                        a(31.),
-                        [246, 248, 252],
-                        reveal,
-                    );
-                    round(
-                        &mut p,
-                        a(30.),
-                        a(91.),
-                        a(136.),
-                        a(4.),
-                        a(2.),
-                        color(48, 57, 70, alpha),
-                    );
-                    round(
-                        &mut p,
-                        a(30.),
-                        a(91.),
-                        a(136.) * ui.timer.progress(now),
-                        a(4.),
-                        a(2.),
-                        ac(alpha),
-                    );
-                    if ui.hover == crate::layout::Hit::TimerToggle {
+                    let state = if ui.timer.running() {
+                        "RUNNING"
+                    } else if ui.focus_done {
+                        "NEXT UP"
+                    } else if ui.timer.progress(now) > 0. {
+                        "PAUSED"
+                    } else {
+                        "READY"
+                    };
+                    let center_text =
+                        |p: &mut Pixmap, txt: &str, y: f32, size: f32, ink: [u8; 3]| {
+                            let width = txt
+                                .chars()
+                                .map(|c| self.font.metrics(c, a(size)).advance_width)
+                                .sum::<f32>();
+                            self.text(p, txt, cx - width / 2., a(y), a(size), ink, reveal);
+                        };
+                    center_text(&mut p, label, 68., 9., phase_color);
+                    center_text(&mut p, &ui.timer.label(now), 92., 23., [246, 248, 252]);
+                    center_text(&mut p, state, 106., 8., [158, 174, 181]);
+
+                    // Separate large play/pause and reset targets beside the dial.
+                    let bx = layout::TIMER_BUTTON_X;
+                    let toggle_y = layout::TIMER_TOGGLE_Y;
+                    let reset_y = layout::TIMER_RESET_Y;
+                    if ui.hover == layout::Hit::TimerToggle {
                         circle(
                             &mut p,
-                            a(60.),
-                            a(119.),
-                            a(18.),
-                            ac((alpha as f32 * 0.38) as u8),
+                            a(bx),
+                            a(toggle_y),
+                            a(19.),
+                            color(
+                                phase_color[0],
+                                phase_color[1],
+                                phase_color[2],
+                                (alpha as f32 * 0.28) as u8,
+                            ),
                         );
                     }
-                    circle(&mut p, a(60.), a(119.), a(15.), ac(alpha));
+                    circle(&mut p, a(bx), a(toggle_y), a(16.), phase_ink);
                     transport_icon(
                         &mut p,
-                        a(60.),
-                        a(119.),
-                        s * 0.9,
+                        a(bx),
+                        a(toggle_y),
+                        s * 0.95,
                         Control::Toggle,
                         ui.timer.running(),
-                        color(9, 17, 20, alpha),
+                        color(10, 20, 22, alpha),
                     );
                     circle(
                         &mut p,
-                        a(120.),
-                        a(119.),
+                        a(bx),
+                        a(reset_y),
                         a(15.),
-                        if ui.hover == crate::layout::Hit::TimerReset {
-                            color(73, 85, 104, alpha)
+                        if ui.hover == layout::Hit::TimerReset {
+                            color(72, 84, 99, alpha)
                         } else {
-                            color(40, 48, 62, alpha)
+                            color(35, 43, 53, alpha)
                         },
                     );
-                    // Reset arrow, not a stop-square.
-                    let mut reset = PathBuilder::new();
-                    for i in 0..=24 {
-                        let theta = -0.7 + i as f32 / 24. * 5.2;
-                        let x = a(120. + 6. * theta.cos());
-                        let y = a(119. + 6. * theta.sin());
-                        if i == 0 {
-                            reset.move_to(x, y);
-                        } else {
-                            reset.line_to(x, y);
-                        }
-                    }
-                    if let Some(path) = reset.finish() {
-                        let mut paint = Paint::default();
-                        paint.set_color(color(235, 240, 250, alpha));
-                        paint.anti_alias = true;
-                        p.stroke_path(
-                            &path,
-                            &paint,
-                            &tiny_skia::Stroke {
-                                width: a(1.7),
-                                line_cap: tiny_skia::LineCap::Round,
-                                ..Default::default()
-                            },
-                            Transform::identity(),
-                            None,
-                        );
-                    }
+                    stroke_arc(
+                        &mut p,
+                        a(bx),
+                        a(reset_y),
+                        a(6.),
+                        -0.7,
+                        5.2,
+                        a(1.7),
+                        color(235, 240, 250, alpha),
+                    );
                     triangle(
                         &mut p,
-                        [(a(125.), a(112.)), (a(128.), a(118.)), (a(121.), a(117.))],
+                        [
+                            (a(bx + 5.), a(reset_y - 7.)),
+                            (a(bx + 8.), a(reset_y - 1.)),
+                            (a(bx + 1.), a(reset_y - 2.)),
+                        ],
                         color(235, 240, 250, alpha),
+                    );
+
+                    round(
+                        &mut p,
+                        a(186.),
+                        a(35.),
+                        a(173.),
+                        a(102.),
+                        a(16.),
+                        color(18, 24, 32, alpha),
                     );
                     self.text(
                         &mut p,
@@ -1471,7 +1519,7 @@ impl Renderer {
                         if ui.timer.running() {
                             "Settings locked while running"
                         } else {
-                            "Edit either duration anytime"
+                            "Adjust focus and break"
                         },
                         a(199.),
                         a(128.),
